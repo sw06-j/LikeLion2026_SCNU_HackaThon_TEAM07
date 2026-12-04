@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "jobs": {
+    "frontend": {
+      "label": "프론트엔드 개발자",
+      "mode": "FIXED",
+      "root": "job-frontend",
+      "interest": "frontend",
+      "summary": "화면과 상호작용을 만들고, 서버 데이터와 화면 상태를 맞춰요.",
+      "minBaseline": { "theory": 40, "implementation": 70, "design": 55, "problemSolving": 50, "aiLiteracy": 45 },
+      "recommended": ["ds-algo", "ai-review", "deploy"],
+      "keywords": ["프론트엔드", "프론트앤드", "프런트엔드", "프론트", "frontend", "fe개발자", "react개발자", "리액트개발자", "웹퍼블리셔", "퍼블리셔", "ui개발자"]
+    },
+    "backend": {
+      "label": "백엔드 개발자",
+      "mode": "FIXED",
+      "root": "job-backend",
+      "interest": "backend",
+      "summary": "API 서버와 데이터베이스를 설계하고 안정적으로 운영해요.",
+      "minBaseline": { "theory": 55, "implementation": 60, "design": 65, "problemSolving": 55, "aiLiteracy": 45 },
+      "recommended": ["ds-algo", "ai-review", "deploy"],
+      "keywords": ["백엔드", "백앤드", "backend", "be개발자", "서버개발자", "서버", "api개발자", "스프링", "spring"]
+    },
+    "data": {
+      "label": "데이터 분석가",
+      "mode": "FIXED",
+      "root": "job-data",
+      "interest": "data",
+      "summary": "데이터로 질문을 세우고 SQL·통계·시각화로 근거를 만들어요.",
+      "minBaseline": { "theory": 60, "implementation": 35, "design": 40, "problemSolving": 50, "aiLiteracy": 45 },
+      "recommended": ["pandas", "ds-algo", "db-design", "ai-review"],
+      "keywords": ["데이터분석가", "데이터분석", "데이터애널리스트", "dataanalyst", "분석가", "데이터"]
+    },
+    "ai-service": {
+      "label": "AI 서비스 개발자",
+      "mode": "FIXED",
+      "root": "job-ai-service",
+      "interest": "ai-service",
+      "summary": "LLM API로 기능을 만들고 답의 품질을 평가·개선해요.",
+      "minBaseline": { "theory": 45, "implementation": 55, "design": 50, "problemSolving": 50, "aiLiteracy": 70 },
+      "recommended": ["ai-review", "ds-algo"],
+      "keywords": ["ai개발자", "ai서비스", "ai엔지니어", "인공지능개발자", "llm", "챗봇", "프롬프트엔지니어", "ai"]
+    },
+    "web": {
+      "label": "웹 개발자 (탐색)",
+      "mode": "OPEN",
+      "root": null,
+      "targets": ["frontend", "backend"],
+      "summary": "화면 쪽과 서버 쪽 중 어디로 갈지, 체크한 조합으로 가까워지는 직무를 보여 줘요.",
+      "keywords": ["웹개발자", "웹개발", "웹프로그래머", "풀스택", "fullstack", "웹"]
+    },
+    "developer": {
+      "label": "개발자 (탐색)",
+      "mode": "OPEN",
+      "root": null,
+      "targets": ["frontend", "backend", "data", "ai-service"],
+      "summary": "목표 직무 없이 시작해요. 체크한 기술 조합에 따라 도달 가능한 직무가 켜져요.",
+      "keywords": ["개발자", "프로그래머", "코딩", "it", "소프트웨어", "sw개발자", "엔지니어", "개발"]
+    }
+  },
+  "undecidedKeywords": ["모르겠", "모름", "미정", "아직", "없음", "추천"],
+  "examples": ["프론트엔드 개발자", "백엔드 개발자", "데이터 분석가", "AI 서비스 개발자", "웹 개발자", "개발자"]
+}

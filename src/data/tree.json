@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "nodes": [
+    { "id": "html", "label": "HTML 구조", "kind": "skill", "axis": "implementation", "weight": { "implementation": 10, "design": 4 } },
+    { "id": "css", "label": "CSS 레이아웃", "kind": "skill", "axis": "implementation", "weight": { "implementation": 10, "design": 6 } },
+    { "id": "git", "label": "Git·GitHub", "kind": "skill", "axis": "problemSolving", "weight": { "problemSolving": 8, "implementation": 4, "design": 4 } },
+    { "id": "python", "label": "Python 기초", "kind": "skill", "axis": "implementation", "weight": { "implementation": 12, "theory": 6, "problemSolving": 6 } },
+    { "id": "sql", "label": "SQL 기초", "kind": "skill", "axis": "theory", "weight": { "theory": 8, "implementation": 6, "design": 6 } },
+    { "id": "http", "label": "HTTP·웹 동작 원리", "kind": "skill", "axis": "theory", "weight": { "theory": 12, "design": 8 } },
+    { "id": "ds-algo", "label": "자료구조·알고리즘", "kind": "skill", "axis": "theory", "weight": { "theory": 22, "problemSolving": 10 } },
+    { "id": "stats", "label": "통계 기초", "kind": "skill", "axis": "theory", "weight": { "theory": 18, "problemSolving": 4, "design": 2 } },
+    { "id": "ai-basics", "label": "AI 코딩 도구 바르게 쓰기", "kind": "skill", "axis": "aiLiteracy", "weight": { "aiLiteracy": 20, "problemSolving": 4 } },
+
+    { "id": "js", "label": "JavaScript 핵심", "kind": "skill", "axis": "implementation", "requires": ["html"], "weight": { "implementation": 14, "theory": 6, "problemSolving": 8 } },
+    { "id": "pandas", "label": "pandas 데이터 다루기", "kind": "skill", "axis": "implementation", "requires": ["python"], "weight": { "implementation": 8, "problemSolving": 8, "theory": 2 } },
+    { "id": "db-design", "label": "DB 설계", "kind": "skill", "axis": "design", "requires": ["sql"], "weight": { "design": 20, "theory": 8 } },
+    { "id": "prompt", "label": "프롬프트 설계", "kind": "skill", "axis": "aiLiteracy", "requires": ["ai-basics"], "weight": { "aiLiteracy": 14, "design": 6 } },
+
+    {
+      "id": "m-web",
+      "label": "웹 화면 기본기",
+      "kind": "milestone",
+      "description": "HTML·CSS·JavaScript를 모두 끝내면 자동으로 켜지는 단계예요. React로 넘어가는 문이에요.",
+      "requires": ["html", "css", "js"]
+    },
+
+    { "id": "react", "label": "React 컴포넌트", "kind": "skill", "axis": "implementation", "requires": ["m-web"], "weight": { "implementation": 16, "design": 10 } },
+    { "id": "ts", "label": "TypeScript", "kind": "skill", "axis": "design", "requires": ["js"], "weight": { "design": 10, "implementation": 6, "problemSolving": 8 } },
+    { "id": "server-node", "label": "Node.js API 서버", "kind": "skill", "axis": "implementation", "requires": ["js", "http"], "weight": { "implementation": 14, "design": 12, "problemSolving": 8 } },
+    { "id": "server-py", "label": "FastAPI 서버", "kind": "skill", "axis": "implementation", "requires": ["python", "http"], "weight": { "implementation": 14, "design": 12, "problemSolving": 8 } },
+    { "id": "testing", "label": "테스트 작성", "kind": "skill", "axis": "problemSolving", "conditions": { "any": ["js", "python"] }, "weight": { "problemSolving": 20, "design": 6, "aiLiteracy": 6 } },
+    { "id": "viz", "label": "데이터 시각화", "kind": "skill", "axis": "design", "conditions": { "any": ["pandas", "sql"] }, "weight": { "design": 10, "implementation": 8, "aiLiteracy": 2 } },
+    { "id": "llm-api", "label": "LLM API 연동", "kind": "skill", "axis": "aiLiteracy", "requires": ["prompt", "http"], "conditions": { "any": ["js", "python"] }, "weight": { "aiLiteracy": 12, "implementation": 10, "design": 6 } },
+
+    { "id": "fe-state", "label": "상태 관리·API 연동", "kind": "skill", "axis": "design", "requires": ["react", "http"], "weight": { "design": 14, "implementation": 10, "problemSolving": 8 } },
+    { "id": "ai-review", "label": "AI 코드 리뷰·검증", "kind": "skill", "axis": "aiLiteracy", "requires": ["ai-basics", "testing"], "weight": { "aiLiteracy": 24, "problemSolving": 8, "design": 4 } },
+    { "id": "deploy", "label": "배포", "kind": "skill", "axis": "problemSolving", "requires": ["git"], "conditions": { "any": ["react", "server-node", "server-py"] }, "weight": { "problemSolving": 10, "implementation": 8, "design": 6 } },
+    { "id": "ai-eval", "label": "AI 기능 평가·개선", "kind": "skill", "axis": "aiLiteracy", "requires": ["llm-api", "testing"], "weight": { "aiLiteracy": 16, "problemSolving": 10, "design": 6 } },
+
+    {
+      "id": "job-frontend",
+      "label": "프론트엔드 개발자",
+      "kind": "job",
+      "description": "사용자가 보는 화면과 상호작용을 만들고, 서버 데이터와 화면 상태를 맞추는 직무예요.",
+      "requires": ["git", "ai-basics", "fe-state"],
+      "conditions": { "any": ["ts", "testing"] }
+    },
+    {
+      "id": "job-backend",
+      "label": "백엔드 개발자",
+      "kind": "job",
+      "description": "API 서버와 데이터베이스를 설계하고, 안정적으로 동작하도록 검증하는 직무예요.",
+      "requires": ["git", "ai-basics", "db-design", "testing"],
+      "conditions": { "any": ["server-node", "server-py"] }
+    },
+    {
+      "id": "job-data",
+      "label": "데이터 분석가",
+      "kind": "job",
+      "description": "데이터에서 질문을 세우고, SQL·통계·시각화로 근거 있는 결론을 내는 직무예요.",
+      "requires": ["ai-basics", "sql", "stats", "viz"]
+    },
+    {
+      "id": "job-ai-service",
+      "label": "AI 서비스 개발자",
+      "kind": "job",
+      "description": "LLM API로 기능을 만들고, 답의 품질을 평가·개선해 서비스로 내보내는 직무예요.",
+      "requires": ["ai-basics", "llm-api", "ai-eval"],
+      "conditions": { "any": ["server-py", "server-node", "react"] }
+    }
+  ]
+}

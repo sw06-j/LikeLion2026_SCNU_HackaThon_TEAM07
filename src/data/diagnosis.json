@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "scoring": { "floor": 5, "cap": 50 },
+  "starterBaseline": {
+    "label": "입문 기준선",
+    "note": "IT 트랙을 시작할 때 권장하는 최소 상태예요 (서비스 참고값).",
+    "values": { "theory": 20, "implementation": 20, "design": 20, "problemSolving": 20, "aiLiteracy": 20 }
+  },
+  "questions": [
+    {
+      "id": "experience",
+      "step": "경험",
+      "text": "코딩 경험은 어느 정도인가요?",
+      "options": [
+        { "id": "a", "label": "거의 처음이에요" },
+        { "id": "b", "label": "수업 과제 정도 해 봤어요", "weight": { "implementation": 1, "problemSolving": 1 } },
+        { "id": "c", "label": "혼자 만든 프로젝트가 1~2개 있어요", "weight": { "implementation": 2, "design": 1, "problemSolving": 1 } },
+        { "id": "d", "label": "팀 프로젝트나 배포까지 해 봤어요", "weight": { "implementation": 3, "design": 2, "problemSolving": 2 } }
+      ]
+    },
+    {
+      "id": "concept",
+      "step": "개념",
+      "text": "배열과 연결 리스트의 차이를 친구에게 설명할 수 있나요?",
+      "options": [
+        { "id": "a", "label": "처음 들어 봐요" },
+        { "id": "b", "label": "들어는 봤지만 설명은 어려워요", "weight": { "theory": 1 } },
+        { "id": "c", "label": "대략 설명할 수 있어요", "weight": { "theory": 2 } },
+        { "id": "d", "label": "시간복잡도까지 비교해 설명할 수 있어요", "weight": { "theory": 3 } }
+      ]
+    },
+    {
+      "id": "build",
+      "step": "구현",
+      "text": "AI 없이 '할 일 추가·삭제' 기능을 만든다면?",
+      "options": [
+        { "id": "a", "label": "어디서부터 시작할지 모르겠어요" },
+        { "id": "b", "label": "예제를 보면서라면 만들 수 있어요", "weight": { "implementation": 1 } },
+        { "id": "c", "label": "검색을 조금 하면서 혼자 만들 수 있어요", "weight": { "implementation": 2, "problemSolving": 1 } },
+        { "id": "d", "label": "화면과 데이터 구조를 먼저 나누고 바로 만들 수 있어요", "weight": { "implementation": 3, "design": 2 } }
+      ]
+    },
+    {
+      "id": "debug",
+      "step": "에러 대응",
+      "text": "코드에서 에러가 나면 가장 먼저 무엇을 하나요?",
+      "options": [
+        { "id": "a", "label": "에러 메시지를 그대로 AI에 붙여 넣고 답을 적용해요", "dependency": 3 },
+        { "id": "b", "label": "검색해서 비슷한 해결법을 찾아 적용해요", "weight": { "problemSolving": 1 }, "dependency": 1 },
+        { "id": "c", "label": "원인을 먼저 추측하고, 그 추측이 맞는지 AI에 확인해요", "weight": { "problemSolving": 2, "aiLiteracy": 2 } },
+        { "id": "d", "label": "로그나 디버거로 원인을 직접 좁혀 가요", "weight": { "problemSolving": 3 } }
+      ]
+    },
+    {
+      "id": "usage",
+      "step": "AI 사용",
+      "text": "AI가 만들어 준 코드는 어떻게 쓰나요?",
+      "options": [
+        { "id": "a", "label": "돌아가면 그대로 써요", "dependency": 3 },
+        { "id": "b", "label": "대충 읽어 보고 써요", "weight": { "aiLiteracy": 1 }, "dependency": 2 },
+        { "id": "c", "label": "한 줄씩 이해하고, 필요하면 고쳐 써요", "weight": { "aiLiteracy": 2, "problemSolving": 1 } },
+        { "id": "d", "label": "먼저 직접 설계·작성하고, AI에는 리뷰나 대안을 물어요", "weight": { "aiLiteracy": 3, "design": 2 } },
+        { "id": "e", "label": "AI는 거의 쓰지 않아요", "tags": ["NON_USER"] }
+      ]
+    },
+    {
+      "id": "verify",
+      "step": "확인 습관",
+      "text": "AI가 알려 준 설명이나 코드가 맞는지 어떻게 확인하나요?",
+      "options": [
+        { "id": "a", "label": "특별히 확인하지 않아요", "dependency": 3 },
+        { "id": "b", "label": "다시 물어보거나 다른 AI에 물어봐요", "weight": { "aiLiteracy": 1 }, "dependency": 2 },
+        { "id": "c", "label": "직접 실행해 보거나 공식 문서를 찾아봐요", "weight": { "aiLiteracy": 2, "theory": 1, "problemSolving": 1 } },
+        { "id": "d", "label": "왜 맞는지 내 말로 설명해 보고, 안 되면 근거를 물어봐요", "weight": { "aiLiteracy": 3, "theory": 2 } }
+      ]
+    },
+    {
+      "id": "interest",
+      "step": "관심 분야",
+      "text": "가장 끌리는 분야는 어디인가요?",
+      "hint": "진로 추천과 결과 화면의 비교 기준에 쓰여요.",
+      "options": [
+        { "id": "a", "label": "웹 화면 만들기 (프론트엔드)", "interest": "frontend" },
+        { "id": "b", "label": "서버와 데이터베이스 (백엔드)", "interest": "backend" },
+        { "id": "c", "label": "데이터 분석", "interest": "data" },
+        { "id": "d", "label": "AI를 활용한 서비스 만들기", "interest": "ai-service" },
+        { "id": "e", "label": "아직 모르겠어요" }
+      ]
+    }
+  ],
+  "dependencyLevels": [
+    {
+      "id": "CENTERED",
+      "label": "주도형",
+      "max": 20,
+      "tone": "emerald",
+      "summary": "먼저 생각하고, AI는 확인과 확장에 쓰고 있어요.",
+      "nextStep": "지금 방식을 유지하면서 AI에 반례나 다른 설계를 물어 시야를 넓혀 보세요."
+    },
+    {
+      "id": "BALANCED",
+      "label": "균형형",
+      "max": 45,
+      "tone": "cyan",
+      "summary": "직접 하기와 맡기기를 상황에 따라 오가고 있어요.",
+      "nextStep": "맡기기 전에 '내 추측'을 한 줄 적는 습관을 붙이면 중심이 더 단단해져요."
+    },
+    {
+      "id": "LEANING",
+      "label": "기대는 편",
+      "max": 70,
+      "tone": "amber",
+      "summary": "답을 먼저 받고, 이해는 나중으로 미루는 때가 많아요.",
+      "nextStep": "받은 답을 쓰기 전에 한 줄씩 설명해 보고, 막히는 줄만 다시 물어보세요."
+    },
+    {
+      "id": "DELEGATING",
+      "label": "맡기는 편",
+      "max": 100,
+      "tone": "orange",
+      "summary": "생각의 첫 단계부터 AI에 맡기는 편이에요. 결과는 빨리 나오지만 내 판단 기준이 쌓이기 어려워요.",
+      "nextStep": "다음 과제 하나는 5분만 혼자 시도한 뒤, AI에 '내 시도에서 틀린 점'을 물어보세요."
+    }
+  ],
+  "notes": {
+    "NON_USER": "AI를 거의 쓰지 않는다고 답했어요. 의존도는 낮게 나오지만, 확인하며 쓰는 연습도 키울 수 있는 역량이에요."
+  }
+}
