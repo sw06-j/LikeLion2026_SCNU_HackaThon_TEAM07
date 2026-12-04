@@ -124,6 +124,7 @@ export function createRIASECRouter(users: UserRepo, survey: SurveyRepo): Router 
     res.status(201).json({
       sessionId,
       hollandCode,
+      scores,
       topDescriptions: descriptions,
       recommendations,
       warning,
@@ -153,6 +154,14 @@ export function createRIASECRouter(users: UserRepo, survey: SurveyRepo): Router 
       profile: {
         sessionId: latest.session_id,
         hollandCode: latest.holland_code,
+        scores: {
+          R: latest.score_r,
+          I: latest.score_i,
+          A: latest.score_a,
+          S: latest.score_s,
+          E: latest.score_e,
+          C: latest.score_c,
+        },
         recommendations,
         warning: latest.warning,
         completedAt: latest.created_at,

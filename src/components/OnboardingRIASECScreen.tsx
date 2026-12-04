@@ -1,6 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Brain, CheckCircle2, Loader2, Sparkles } from 'lucide-react';
 import { useCareerStore } from '../store/useCareerStore';
+import {
+  Legend,
+  PolarAngleAxis,
+  PolarGrid,
+  PolarRadiusAxis,
+  Radar,
+  RadarChart,
+  ResponsiveContainer,
+  Tooltip,
+} from 'recharts';
 
 interface RIASECOption {
   label: string;
@@ -19,6 +29,7 @@ interface RIASECQuestion {
 interface RIASECResult {
   sessionId: string;
   hollandCode: string;
+  scores: Record<'R' | 'I' | 'A' | 'S' | 'E' | 'C', number>;
   topDescriptions: Array<{ type: string; rank: number; name: string; keywords: string; likes: string; careers: string; aiPoint: string }>;
   recommendations: Array<{ id: string; name: string; hollandCode: string; aiImpact: string; requiredSkills: string; matchRate: number }>;
   warning: string | null;
@@ -44,7 +55,7 @@ export const OnboardingRIASECScreen: React.FC = () => {
       try {
         setLoading(true);
         setError(null);
-        const token = getToken();
+        const token = await ensureDemoSession();
         const response = await fetch('/api/riasec/questions', {
           headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         });
@@ -72,12 +83,26 @@ export const OnboardingRIASECScreen: React.FC = () => {
 
   const currentPage = pages[page] ?? [];
   const allAnswered = questions.length === 48 && Object.keys(answers).length === 48;
+  const currentPageAnswered = currentPage.length > 0 && currentPage.every((question) => answers[question.id] !== undefined);
+
+  const chartData = useMemo(() => {
+    if (!result) return [];
+    const labels: Record<'R' | 'I' | 'A' | 'S' | 'E' | 'C', string> = {
+      R: '현실형', I: '탐구형', A: '예술형',
+      S: '사회형', E: '진취형', C: '관습형',
+    };
+    return (['R', 'I', 'A', 'S', 'E', 'C'] as const).map((type) => ({
+      axis: labels[type], score: result.scores[type], fullMark: 40,
+    }));
+  }, [result]);
 
   const submit = async () => {
     if (!allAnswered) return;
-    const token = getToken();
-    if (!token) {
-      setError('설문 결과를 사용자 계정에 저장하려면 로그인이 필요합니다.');
+    let token = getToken();
+    try {
+      token = await ensureDemoSession();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '로그인이 필요합니다.');
       return;
     }
 
@@ -105,6 +130,36 @@ export const OnboardingRIASECScreen: React.FC = () => {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const ensureDemoSession = async () => {
+    const savedToken = getToken();
+    if (savedToken) {
+      const check = await fetch('/api/auth/me', {
+        headers: { Authorization: `Bearer ${savedToken}` },
+      });
+      if (check.ok) return savedToken;
+    }
+
+    const credentials = { username: 'riasec_demo', password: 'Demo1234' };
+    let response = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(credentials),
+    });
+
+    if (!response.ok) {
+      response = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...credentials, nickname: '데모 사용자' }),
+      });
+    }
+
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message ?? '데모 로그인을 완료하지 못했습니다.');
+    localStorage.setItem('token', data.token);
+    return data.token as string;
   };
 
   if (loading) {
@@ -154,6 +209,22 @@ export const OnboardingRIASECScreen: React.FC = () => {
                 <p className="mt-1 text-sm text-slate-400"><strong>AI 시대 포인트:</strong> {description.aiPoint}</p>
               </div>
             ))}
+          </div>
+
+          <div className="mt-6 rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
+            <h2 className="text-sm font-bold text-slate-200">RIASEC 흥미 유형 육각형 프로필</h2>
+            <div className="h-[360px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <RadarChart cx="50%" cy="50%" outerRadius="72%" data={chartData}>
+                  <PolarGrid stroke="#334155" />
+                  <PolarAngleAxis dataKey="axis" tick={{ fill: '#cbd5e1', fontSize: 12, fontWeight: 600 }} />
+                  <PolarRadiusAxis angle={30} domain={[8, 40]} tick={{ fill: '#64748b', fontSize: 10 }} axisLine={false} />
+                  <Radar name="RIASEC 흥미 점수" dataKey="score" stroke="#22d3ee" strokeWidth={2.5} fill="#06b6d4" fillOpacity={0.42} />
+                  <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px', color: '#f1f5f9' }} />
+                  <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }} />
+                </RadarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
 
           <div className="mt-6">
@@ -240,7 +311,7 @@ export const OnboardingRIASECScreen: React.FC = () => {
             ) : (
               <button
                 type="button"
-                disabled={!allAnswered || submitting}
+                disabled={!currentPageAnswered}
                 onClick={() => void submit()}
                 className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
               >
