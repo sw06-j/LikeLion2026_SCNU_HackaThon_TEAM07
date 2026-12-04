@@ -1,4 +1,4 @@
-import { CareerTree } from '../types/career';
+import { CareerSurveyNumericPayload, CareerTree } from '../types/career';
 import { evaluateTree, validateCareerTree } from '../utils/evaluateTree';
 
 const SYSTEM_PROMPT = `You are a career curriculum architect designing a DAG skill tree for the AI era.
@@ -44,7 +44,8 @@ STRICT RULES:
 export async function generateCareerTreeWithGemini(
   query: string,
   mode: 'FIXED' | 'OPEN',
-  apiKey: string
+  apiKey: string,
+  numericPayload?: CareerSurveyNumericPayload | null
 ): Promise<CareerTree> {
   if (!apiKey.trim()) {
     throw new Error(
@@ -56,9 +57,14 @@ export async function generateCareerTreeWithGemini(
     apiKey.trim()
   )}`;
 
+  // 설문 원문 텍스트 없이 Holland RIASEC 6개 수치(8~40)만 전달
+  const numericContext = numericPayload
+    ? `\n표준 홀랜드 RIASEC 6개 수치 (각 8~40점):\n${JSON.stringify(numericPayload)}`
+    : '';
+
   const userPrompt = `목표 키워드: "${query}"
-트리 모드: "${mode}"
-위 직무/분야에 맞는 AI 시대 진로 테크트리 JSON을 생성하세요.`;
+트리 모드: "${mode}"${numericContext}
+위 직무/분야와 사용자 수치 벡터에 맞는 AI 시대 진로 테크트리 JSON을 생성하세요.`;
 
   const response = await fetch(endpoint, {
     method: 'POST',

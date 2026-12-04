@@ -62,9 +62,31 @@ export type ScreenId = 'ONBOARDING' | 'CAREER_SELECT' | 'DASHBOARD';
 
 export type AIDependencyGrade = 'LOW' | 'MODERATE' | 'HIGH' | 'CRITICAL';
 
-export interface DiagnosticResult {
-  baseStats: Stats;
-  aiDependencyScore: number; // 0 ~ 100 (높을수록 복붙 의존도 높음)
+// Holland RIASEC 표준 직업흥미 6유형 (점수 범위: 유형별 8문항 합산 8 ~ 40점)
+export type RiasecKey = 'R' | 'I' | 'A' | 'S' | 'E' | 'C';
+
+export type RiasecScores = Record<RiasecKey, number>; // 8 ~ 40 scale
+
+export const RIASEC_KEYS: RiasecKey[] = ['R', 'I', 'A', 'S', 'E', 'C'];
+
+export const RIASEC_LABELS: Record<RiasecKey, string> = {
+  R: '현실형 (R)',
+  I: '탐구형 (I)',
+  A: '예술형 (A)',
+  S: '사회형 (S)',
+  E: '진취형 (E)',
+  C: '관습형 (C)',
+};
+
+export type LikertScore = 1 | 2 | 3 | 4 | 5;
+
+/**
+ * 표준 진로 설문 파이프라인의 순수 6개 수치 출력 Payload.
+ * 설문 원문/텍스트 응답을 일절 포함하지 않고 RIASEC 6개 숫자(8~40)만 하위 모듈에 전달합니다.
+ */
+export type CareerSurveyNumericPayload = RiasecScores;
+
+export interface DiagnosticResult extends CareerSurveyNumericPayload {
   aiDependencyGrade: AIDependencyGrade;
   interests: string[]; // e.g., ['tech', 'education', 'culinary', 'public']
   summary: string;
