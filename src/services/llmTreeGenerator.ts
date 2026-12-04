@@ -1,4 +1,4 @@
-import { CareerTree } from '../types/career';
+import { CareerSurveyNumericPayload, CareerTree } from '../types/career';
 import { evaluateTree, validateCareerTree } from '../utils/evaluateTree';
 
 const SYSTEM_PROMPT = `You are a Korean career curriculum architect and qualification verification specialist.
@@ -87,7 +87,8 @@ interface GeminiGroundingChunk {
 export async function generateCareerTreeWithGemini(
   query: string,
   mode: 'FIXED' | 'OPEN',
-  apiKey: string
+  apiKey: string,
+  numericPayload?: CareerSurveyNumericPayload | null
 ): Promise<CareerTree> {
   if (!apiKey.trim()) {
     throw new Error(
@@ -99,14 +100,19 @@ export async function generateCareerTreeWithGemini(
     apiKey.trim()
   )}`;
 
+  // 설문 원문 텍스트 없이 표준화된 수치 벡터 JSON만 전달
+  const numericContext = numericPayload
+    ? `\n표준 진로 설문 수치 벡터 (0~100 / baseStats 0~45):\n${JSON.stringify(numericPayload)}`
+    : '';
+
   const conversation: { role: 'user' | 'model'; parts: { text: string }[] }[] = [
     {
       role: 'user',
       parts: [
         {
           text: `목표 키워드: "${query}"
-트리 모드: "${mode}"
-실제 한국 자격증(큐넷/NCS/공신력 기관), 공인시험, 정량 실무 경험, 검증 산출물과 실력 검증 퀴즈가 포함된 진로 테크트리 JSON을 생성하세요.`,
+트리 모드: "${mode}"${numericContext}
+위 직무/분야와 사용자 수치 벡터에 맞는, 실제 한국 자격증(큐넷/NCS/공신력 기관), 공인시험, 정량 실무 경험, 검증 산출물과 실력 검증 퀴즈가 포함된 진로 테크트리 JSON을 생성하세요.`,
         },
       ],
     },
