@@ -1,0 +1,96 @@
+export type RIASECType = 'R' | 'I' | 'A' | 'S' | 'E' | 'C';
+
+export interface RIASECQuestion {
+  code: string;
+  displayOrder: number;
+  type: RIASECType;
+  content: string;
+  original: string;
+}
+
+export const RIASEC_TYPE_META: Record<RIASECType, { name: string; keywords: string; likes: string; careers: string; aiPoint: string }> = {
+  R: { name: '현실형', keywords: '실용적, 솔직함, 끈기, 손재주', likes: '도구·기계를 다루고 몸으로 직접 만들고 고치는 일', careers: '기계·설비 엔지니어, 전기기사, 시공 기술자, 정비사, 로봇·드론 운용자', aiPoint: '현장의 물리적 작업은 AI가 대신하기 어렵지만, 단순 조립·검사는 자동화 대상입니다. 스마트팩토리·로봇 운용 역량을 더하면 유리합니다.' },
+  I: { name: '탐구형', keywords: '논리적, 호기심, 분석적, 독립적', likes: '원리를 파고들고 자료를 분석해 답을 찾는 일', careers: '연구원, 데이터 과학자, 소프트웨어 엔지니어, 의사·약사', aiPoint: 'AI가 조사·분석 속도를 크게 높여 주는 증강형 영역입니다. AI 결과를 검증하는 능력이 핵심 경쟁력이 됩니다.' },
+  A: { name: '예술형', keywords: '창의적, 감성적, 자유로움, 개성', likes: '아이디어를 글·그림·소리·공연으로 표현하는 일', careers: 'UX/UI 디자이너, 작가·카피라이터, 영상 PD, 작곡가, 공연 기획자', aiPoint: '생성형 AI가 초안 제작을 빠르게 대신하므로, 콘셉트를 잡고 결과를 고르는 기획력·안목이 차별점이 됩니다.' },
+  S: { name: '사회형', keywords: '공감, 친절, 협력, 책임감', likes: '사람을 가르치고 돕고 돌보는 일', careers: '교사, 상담사, 간호사, 사회복지사, HR 담당자', aiPoint: '관계와 돌봄은 대체가 어렵지만 단순 응대는 챗봇이 맡아 갑니다. AI로 행정을 줄이고 사람에게 집중하는 방향이 유리합니다.' },
+  E: { name: '진취형', keywords: '설득력, 리더십, 자신감, 도전적', likes: '사람을 이끌고 설득하고 목표를 달성하는 일', careers: '영업·마케팅, 경영 기획, PM, 창업가', aiPoint: '판단·협상·책임은 사람의 몫으로 남습니다. AI가 만든 분석을 바탕으로 빠르게 결정하는 능력이 중요해합니다.' },
+  C: { name: '관습형', keywords: '꼼꼼함, 체계적, 성실, 정확성', likes: '정해진 규칙에 따라 자료를 정리·기록·관리하는 일', careers: '회계·세무, 사무 행정, 금융 사무, 품질 관리, 데이터 관리자', aiPoint: '급여·청구·기록 같은 정형 사무는 자동화 영향을 가장 크게 받습니다. 데이터 관리와 자동화 도구 운용으로 역량을 넓히는 것이 좋습니다.' },
+};
+
+export const RIASEC_QUESTIONS: RIASECQuestion[] = [
+  { code:'R1', displayOrder:1, type:'R', content:'출하 전 부품의 품질을 검사한다', original:'Test the quality of parts before shipment' },
+  { code:'I1', displayOrder:2, type:'I', content:'인체의 구조를 연구한다', original:'Study the structure of the human body' },
+  { code:'A1', displayOrder:3, type:'A', content:'합창단을 지휘한다', original:'Conduct a musical choir' },
+  { code:'S1', displayOrder:4, type:'S', content:'사람들에게 진로 상담을 해 준다', original:'Give career guidance to people' },
+  { code:'E1', displayOrder:5, type:'E', content:'고객에게 보험이나 금융 상품을 판매한다', original:'Sell restaurant franchises to individuals' },
+  { code:'C1', displayOrder:6, type:'C', content:'사무실의 월 급여 지급 업무를 처리한다', original:'Generate the monthly payroll checks for an office' },
+  { code:'R2', displayOrder:7, type:'R', content:'벽돌을 쌓거나 타일을 붙인다', original:'Lay brick or tile' },
+  { code:'I2', displayOrder:8, type:'I', content:'동물의 행동을 연구한다', original:'Study animal behavior' },
+  { code:'A2', displayOrder:9, type:'A', content:'연극을 연출한다', original:'Direct a play' },
+  { code:'S2', displayOrder:10, type:'S', content:'비영리 단체에서 자원봉사를 한다', original:'Do volunteer work at a non-profit organization' },
+  { code:'E2', displayOrder:11, type:'E', content:'백화점에서 상품을 판매한다', original:'Sell merchandise at a department store' },
+  { code:'C2', displayOrder:12, type:'C', content:'바코드 스캐너로 매장 재고를 조사한다', original:'Inventory supplies using a hand-held computer' },
+  { code:'R3', displayOrder:13, type:'R', content:'건설 현장에서 중장비를 운전한다', original:'Work on an offshore oil-drilling rig' },
+  { code:'I3', displayOrder:14, type:'I', content:'식물이나 동물을 연구한다', original:'Do research on plants or animals' },
+  { code:'A3', displayOrder:15, type:'A', content:'잡지에 실릴 그림이나 디자인을 만든다', original:'Design artwork for magazines' },
+  { code:'S3', displayOrder:16, type:'S', content:'알코올·도박 등 중독 문제를 겪는 사람을 돕는다', original:'Help people who have problems with drugs or alcohol' },
+  { code:'E3', displayOrder:17, type:'E', content:'호텔 운영을 총괄한다', original:'Manage the operations of a hotel' },
+  { code:'C3', displayOrder:18, type:'C', content:'컴퓨터 프로그램으로 고객 청구서를 만든다', original:'Use a computer program to generate customer bills' },
+  { code:'R4', displayOrder:19, type:'R', content:'전자 부품을 조립한다', original:'Assemble electronic parts' },
+  { code:'I4', displayOrder:20, type:'I', content:'새로운 치료법이나 의료 시술을 개발한다', original:'Develop a new medical treatment or procedure' },
+  { code:'A4', displayOrder:21, type:'A', content:'노래를 만든다', original:'Write a song' },
+  { code:'S4', displayOrder:22, type:'S', content:'한 사람에게 맞춤 운동법을 가르친다', original:'Teach an individual an exercise routine' },
+  { code:'E4', displayOrder:23, type:'E', content:'미용실이나 이발소를 운영한다', original:'Operate a beauty salon or barber shop' },
+  { code:'C4', displayOrder:24, type:'C', content:'직원 인사 기록을 관리한다', original:'Maintain employee records' },
+  { code:'R5', displayOrder:25, type:'R', content:'공장에서 금속 가공 기계를 다룬다', original:'Operate a grinding machine in a factory' },
+  { code:'I5', displayOrder:26, type:'I', content:'생물학 연구를 수행한다', original:'Conduct biological research' },
+  { code:'A5', displayOrder:27, type:'A', content:'책이나 희곡을 쓴다', original:'Write books or plays' },
+  { code:'S5', displayOrder:28, type:'S', content:'가족 문제로 힘들어하는 사람을 돕는다', original:'Help people with family-related problems' },
+  { code:'E5', displayOrder:29, type:'E', content:'대기업에서 한 부서를 이끈다', original:'Manage a department within a large company' },
+  { code:'C5', displayOrder:30, type:'C', content:'통계 등 수치 자료를 계산하고 기록한다', original:'Compute and record statistical and other numerical data' },
+  { code:'R6', displayOrder:31, type:'R', content:'고장 난 수도꼭지를 고친다', original:'Fix a broken faucet' },
+  { code:'I6', displayOrder:32, type:'I', content:'고래 같은 해양 생물을 연구한다', original:'Study whales and other types of marine life' },
+  { code:'A6', displayOrder:33, type:'A', content:'악기를 연주한다', original:'Play a musical instrument' },
+  { code:'S6', displayOrder:34, type:'S', content:'방과 후 교실에서 아이들의 활동을 지도한다', original:'Supervise the activities of children at a camp' },
+  { code:'E6', displayOrder:35, type:'E', content:'옷 가게를 운영한다', original:'Manage a clothing store' },
+  { code:'C6', displayOrder:36, type:'C', content:'장부의 수입·지출 금액을 맞춰 본다', original:'Operate a calculator' },
+  { code:'R7', displayOrder:37, type:'R', content:'공장에서 제품을 조립한다', original:'Assemble products in a factory' },
+  { code:'I7', displayOrder:38, type:'I', content:'생물학 실험실에서 일한다', original:'Work in a biology lab' },
+  { code:'A7', displayOrder:39, type:'A', content:'영화나 TV 프로그램에서 스턴트 연기를 한다', original:'Perform stunts for a movie or television show' },
+  { code:'S7', displayOrder:40, type:'S', content:'아이들에게 글 읽기를 가르친다', original:'Teach children how to read' },
+  { code:'E7', displayOrder:41, type:'E', content:'아파트 매매를 중개한다', original:'Sell houses' },
+  { code:'C7', displayOrder:42, type:'C', content:'고객의 은행 거래를 처리한다', original:'Handle customers bank transactions' },
+  { code:'R8', displayOrder:43, type:'R', content:'주택에 바닥재를 시공한다', original:'Install flooring in houses' },
+  { code:'I8', displayOrder:44, type:'I', content:'바다 밑 지형 지도를 만든다', original:'Make a map of the bottom of an ocean' },
+  { code:'A8', displayOrder:45, type:'A', content:'연극 무대 세트를 디자인한다', original:'Design sets for plays' },
+  { code:'S8', displayOrder:46, type:'S', content:'노인의 일상생활을 돕는다', original:'Help elderly people with their daily activities' },
+  { code:'E8', displayOrder:47, type:'E', content:'카페를 창업해 운영한다', original:'Run a toy store' },
+  { code:'C8', displayOrder:48, type:'C', content:'물품 입출고 기록을 관리한다', original:'Keep shipping and receiving records' },
+];
+
+export const RIASEC_JOBS = [
+  ['mechanical-engineer','기계·설비 엔지니어','RIE','증강형','기계 설계, 문제 해결, 현장 제어'],
+  ['electrician','전기기사','RIC','증강형','전기 설비, 안전 점검, 도면 해석'],
+  ['drone-operator','드론 운용자','RIA','증강형','비행 통제, 촬영, 현장 안전'],
+  ['software-engineer','소프트웨어 엔지니어','IRC','증강형','프로그래밍, 논리 분석, 협업'],
+  ['data-scientist','데이터 과학자','ICA','증강형','데이터 분석, 통계, 검증'],
+  ['researcher','연구원','IRE','증강형','연구 설계, 자료 분석, 보고'],
+  ['ux-designer','UX/UI 디자이너','AIS','증강형','UX 리서치, 시각 디자인, 기획'],
+  ['writer','작가·카피라이터','AIC','증강형','콘텐츠 기획, 글쓰기, 편집'],
+  ['video-director','영상 PD','AES','증강형','스토리 기획, 촬영 연출, 편집'],
+  ['composer','작곡가','AIR','증강형','작곡, 편곡, 사운드 기획'],
+  ['teacher','교사','SAI','증강형','수업 설계, 피드백, 소통'],
+  ['counselor','진로 상담사','SEI','증강형','경청, 상담, 자원 정보'],
+  ['nurse','간호사','SRI','증강형','환자 돌봄, 기록, 위기 대응'],
+  ['social-worker','사회복지사','SIE','증강형','자원 연계, 상담, 복지 행정'],
+  ['hr-manager','HR 담당자','SEC','증강형','채용, 조직 운영, 상담'],
+  ['marketer','마케팅 담당자','EAS','증강형','시장 분석, 기획, 설득'],
+  ['entrepreneur','창업가','EAS','증강형','기회 발굴, 경영, 의사결정'],
+  ['project-manager','프로젝트 매니저','EIS','증강형','기획, 일정 관리, 협업'],
+  ['sales-manager','영업·세일즈','ECS','증강형','고객 분석, 협상, 관계 관리'],
+  ['accountant','회계·세무 담당자','CIE','대체형','장부, 세무, 데이터 검증'],
+  ['administrator','사무 행정 담당자','CSE','대체형','문서 관리, 일정, 규정 준수'],
+  ['bank-clerk','금융 사무원','CSE','대체형','금융 업무, 기록, 고객 응대'],
+  ['quality-manager','품질 관리 담당자','CRI','증강형','품질 기준, 검사, 개선'],
+  ['data-manager','데이터 관리자','CIR','증강형','데이터 정합성, 보안, 자동화'],
+] as const;

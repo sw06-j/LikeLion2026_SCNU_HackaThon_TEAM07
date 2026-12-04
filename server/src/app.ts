@@ -2,8 +2,9 @@ import cors from 'cors';
 import express from 'express';
 import { createAuthRouter } from './auth/routes.ts';
 import { config } from './config.ts';
-import { createUserRepo, type Db } from './db.ts';
+import { createSurveyRepo, createUserRepo, type Db } from './db.ts';
 import { HttpError, errorHandler } from './errors.ts';
+import { createRIASECRouter } from './survey/riasecRoutes.ts';
 
 export function createApp(db: Db) {
   const app = express();
@@ -16,7 +17,10 @@ export function createApp(db: Db) {
     res.json({ ok: true });
   });
 
-  app.use('/api/auth', createAuthRouter(createUserRepo(db)));
+  const users = createUserRepo(db);
+  const survey = createSurveyRepo(db);
+  app.use('/api/auth', createAuthRouter(users));
+  app.use('/api/riasec', createRIASECRouter(users, survey));
 
   app.use('/api', () => {
     throw new HttpError(404, 'NOT_FOUND', '존재하지 않는 API입니다.');
