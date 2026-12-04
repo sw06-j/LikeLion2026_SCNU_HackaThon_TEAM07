@@ -275,14 +275,37 @@ export function getLackingStats(
     .slice(0, topN);
 }
 
+const VALID_LEAF_CATEGORIES = new Set([
+  'CERTIFICATION',
+  'EXAM',
+  'EXPERIENCE',
+  'ARTIFACT',
+]);
+
+const FORBIDDEN_VAGUE_PATTERNS = [
+  '꾸미기',
+  '열정',
+  '감각 기르기',
+  '마인드셋',
+  '센스',
+];
+
+export interface ValidationOptions {
+  strictQuality?: boolean;
+}
+
 /**
- * Validates CareerTree structural integrity:
+ * Validates CareerTree structural integrity and (optionally) strict leaf quality:
  * - Unique node IDs
  * - All edge endpoints exist
  * - All unlockConditions node IDs exist
  * - No cycles in edges or unlockConditions (strict DAG)
+ * - (strictQuality) Every LEAF node has category, verificationCriteria, officialSource, and a valid quiz
  */
-export function validateCareerTree(tree: CareerTree): {
+export function validateCareerTree(
+  tree: CareerTree,
+  options: ValidationOptions = {}
+): {
   valid: boolean;
   errors: string[];
 } {
@@ -303,6 +326,70 @@ export function validateCareerTree(tree: CareerTree): {
       errors.push(`중복된 노드 ID: ${node.id}`);
     }
     idSet.add(node.id);
+
+    if (options.strictQuality && node.type === 'LEAF') {
+      if (!node.category || !VALID_LEAF_CATEGORIES.has(node.category)) {
+        errors.push(
+          `리프 노드(${node.id})에 유효한 category(CERTIFICATION|EXAM|EXPERIENCE|ARTIFACT)가 없습니다.`
+        );
+      }
+      if (
+        !node.verificationCriteria ||
+        node.verificationCriteria.trim().length < 6
+      ) {
+        errors.push(
+          `리프 노드(${node.id})에 객관적 달성 기준(verificationCriteria)이 누락되었습니다.`
+        );
+      }
+      if (!node.officialSource || node.officialSource.trim().length < 2) {
+        errors.push(
+          `리프 노드(${node.id})에 공식 출처/기관(officialSource)이 누락되었습니다.`
+        );
+      }
+      for (const badWord of FORBIDDEN_VAGUE_PATTERNS) {
+        if (node.label.includes(badWord)) {
+          errors.push(
+            `리프 노드(${node.id}) 제목에 주관적/추상적 표현("${badWord}")이 포함되었습니다.`
+          );
+        }
+      }
+      if (!node.quiz) {
+        errors.push(`리프 노드(${node.id})에 검증 퀴즈(quiz)가 누락되었습니다.`);
+      } else {
+        const { question, options: opts, correctIndex, explanation } = node.quiz;
+        if (!question || question.trim().length < 8) {
+          errors.push(`리프 노드(${node.id})의 퀴즈 질문이 너무 짧습니다.`);
+        }
+        if (!Array.isArray(opts) || opts.length < 3) {
+          errors.push(
+            `리프 노드(${node.id})의 퀴즈 선택지는 최소 3개 이상이어야 합니다.`
+          );
+        }
+        if (
+          typeof correctIndex !== 'number' ||
+          !Array.isArray(opts) ||
+          correctIndex < 0 ||
+          correctIndex >= opts.length
+        ) {
+          errors.push(
+            `리프 노드(${node.id})의 퀴즈 correctIndex(${correctIndex})가 범위를 벗어났습니다.`
+          );
+        }
+        if (!explanation || explanation.trim().length < 6) {
+          errors.push(`리프 노드(${node.id})의 퀴즈 해설(explanation)이 누락되었습니다.`);
+        }
+      }
+      if (node.statsWeight) {
+        for (const key of STAT_KEYS) {
+          const val = node.statsWeight[key] ?? 0;
+          if (val > 50 || val < 0) {
+            errors.push(
+              `리프 노드(${node.id})의 스탯 가중치(${key}: ${val})가 허용 범위(0~50)를 벗어났습니다.`
+            );
+          }
+        }
+      }
+    }
   }
 
   // Validate edges
