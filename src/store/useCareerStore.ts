@@ -11,6 +11,7 @@ import {
   toggleLeafNode,
 } from '../utils/evaluateTree';
 import { WEB_DEV_TREE } from '../data/mockTrees';
+import { CHARACTER_STORAGE_KEY, sanitizeCharacterId } from '../characters/characters';
 
 interface CareerStoreState {
   // Navigation
@@ -30,6 +31,9 @@ interface CareerStoreState {
   isGeneratingTree: boolean;
   generationError: string | null;
 
+  // 학습 캐릭터 (브라우저 단위로 기억)
+  characterId: string;
+
   // Actions
   setScreen: (screen: ScreenId) => void;
   setRadarModalOpen: (open: boolean) => void;
@@ -41,6 +45,7 @@ interface CareerStoreState {
   setSelectedComparisonJobId: (jobId: string | null) => void;
   setGeminiApiKey: (key: string) => void;
   setGeneratingTree: (loading: boolean, error?: string | null) => void;
+  setCharacter: (id: string) => void;
   /** 로그아웃·계정 전환 시 진행 상태를 처음으로 (브라우저 설정인 API 키는 유지) */
   resetSession: () => void;
 }
@@ -59,6 +64,16 @@ const savedApiKey =
     ? window.localStorage.getItem('skilltree_gemini_api_key') ?? ''
     : '';
 
+const savedCharacterId = (() => {
+  try {
+    return sanitizeCharacterId(
+      typeof window !== 'undefined' ? window.localStorage.getItem(CHARACTER_STORAGE_KEY) : null
+    );
+  } catch {
+    return sanitizeCharacterId(null);
+  }
+})();
+
 export const useCareerStore = create<CareerStoreState>((set, get) => ({
   currentScreen: 'ONBOARDING',
   isRadarModalOpen: false,
@@ -71,6 +86,8 @@ export const useCareerStore = create<CareerStoreState>((set, get) => ({
   geminiApiKey: savedApiKey,
   isGeneratingTree: false,
   generationError: null,
+
+  characterId: savedCharacterId,
 
   setScreen: (screen) => set({ currentScreen: screen }),
 
@@ -128,9 +145,19 @@ export const useCareerStore = create<CareerStoreState>((set, get) => ({
   setGeneratingTree: (loading, error = null) =>
     set({ isGeneratingTree: loading, generationError: error }),
 
+  setCharacter: (id) => {
+    const characterId = sanitizeCharacterId(id);
+    try {
+      window.localStorage.setItem(CHARACTER_STORAGE_KEY, characterId);
+    } catch {
+      /* 저장 실패해도 이번 세션에서는 유지 */
+    }
+    set({ characterId });
+  },
+
   resetSession: () => {
-    const { geminiApiKey } = get();
-    set({ ...useCareerStore.getInitialState(), geminiApiKey });
+    const { geminiApiKey, characterId } = get();
+    set({ ...useCareerStore.getInitialState(), geminiApiKey, characterId });
   },
 }));
 

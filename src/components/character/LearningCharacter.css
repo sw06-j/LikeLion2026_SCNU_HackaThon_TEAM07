@@ -1,0 +1,51 @@
+/* 입체감: 그라데이션 배경 + accent 글로우 + 바닥 접촉 그림자 3단 / 역동성: 리프트·눌림·이미지 기울기·배지 펄스 */
+.lc-card {
+  --accent: #22d3ee;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  padding: 0.75rem 0.9rem 0.9rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--color-slate-800));
+  background:
+    radial-gradient(120% 90% at 15% 10%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%),
+    linear-gradient(160deg, var(--color-slate-900) 0%, var(--color-slate-950) 60%, #070d18 100%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03) inset, 0 10px 28px -12px color-mix(in srgb, var(--accent) 55%, transparent);
+  text-align: left;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.lc-card:hover { transform: translateY(-6px) scale(1.03); box-shadow: 0 0 0 1px rgba(255,255,255,.05) inset, 0 18px 36px -14px color-mix(in srgb, var(--accent) 70%, transparent); }
+.lc-card:active { transform: translateY(2px) scale(0.97); transition-duration: 80ms; }
+.lc-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.lc-card[data-size='sm'] { padding: 0.5rem 0.7rem 0.65rem; gap: 0.6rem; }
+
+.lc-stage { position: relative; flex-shrink: 0; width: 72px; height: 72px; display: grid; place-items: center; }
+.lc-card[data-size='sm'] .lc-stage { width: 48px; height: 48px; }
+.lc-glow { position: absolute; inset: 8%; border-radius: 9999px; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%); filter: blur(6px); }
+/* 접촉 그림자 3단: 본그림자 · 퍼짐 · 색 번짐 */
+.lc-shadow { position: absolute; left: 50%; bottom: 2px; width: 62%; height: 9%; transform: translateX(-50%); border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 6px 2px rgba(0, 0, 0, 0.35), 0 0 14px 6px color-mix(in srgb, var(--accent) 25%, transparent);
+  transition: width 180ms ease, opacity 180ms ease; }
+.lc-card:hover .lc-shadow { width: 78%; opacity: 0.7; }
+.lc-stage--mascot { height: auto; min-height: 48px; }
+.lc-img { position: relative; width: 86%; height: 86%; object-fit: contain; transition: transform 200ms ease; }
+.lc-card:hover .lc-img { transform: scale(1.06) rotate(-4deg); }
+.lc-fallback { position: relative; font-size: 2rem; }
+
+.lc-anim-sway .lc-img, .lc-anim-sway .lc-fallback { animation: lc-sway 4s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes lc-sway { 0%, 100% { rotate: -3deg; } 50% { rotate: 3deg; } }
+
+.lc-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0 0.45rem; border-radius: 9999px; font-size: 10px; font-weight: 700;
+  color: var(--color-slate-950); background: var(--accent); animation: lc-pulse 2.4s ease-in-out infinite; }
+@keyframes lc-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } 50% { box-shadow: 0 0 0 5px transparent; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lc-card, .lc-img, .lc-shadow { transition: none; }
+  .lc-card:hover, .lc-card:active { transform: none; }
+  .lc-anim-sway .lc-img, .lc-anim-sway .lc-fallback, .lc-badge { animation: none; }
+}
