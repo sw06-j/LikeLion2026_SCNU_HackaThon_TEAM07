@@ -23,6 +23,8 @@ Return ONLY valid JSON (no prose outside the JSON object) matching this exact Ty
       "category": "CERTIFICATION" | "EXAM" | "EXPERIENCE" | "ARTIFACT",
       "verificationCriteria": "string (YES/NO objectively verifiable completion criterion in Korean)",
       "officialSource": "string (real issuing body or standard, e.g., 한국산업인력공단 Q-Net, NCS, 대한상공회의소)",
+      "examSchedule": { "examName": "string", "scheduleText": "string (Korean exam frequency/dates)", "officialUrl": "string (real official registration URL)" },
+      "recommendedBooks": [{ "title": "string (real Korean reference book title)", "author": "string (author · publisher)", "purchaseUrl": "https://search.kyobobook.co.kr/search?keyword=...", "coverTone": "cyan" | "amber" | "emerald" | "violet" | "rose" | "blue" }],
       "quiz": {
         "question": "string (1 realistic multiple-choice verification question testing real domain knowledge)",
         "options": ["opt1", "opt2", "opt3", "opt4"],

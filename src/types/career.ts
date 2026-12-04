@@ -42,6 +42,20 @@ export interface LeafQuiz {
   explanation: string;
 }
 
+export interface ExamScheduleInfo {
+  examName: string; // 시험명
+  scheduleText: string; // 시행 일정 / 접수 주기 안내
+  officialUrl: string; // 공식 접수처 URL
+}
+
+export interface BookRecommendation {
+  title: string; // 도서명
+  author: string; // 저자 / 출판사
+  purchaseUrl: string; // 구매 링크 (교보문고 등)
+  coverUrl?: string; // 도서 표지 이미지 URL (로드 실패 시 커버 카드 폴백)
+  coverTone?: 'cyan' | 'amber' | 'emerald' | 'violet' | 'rose' | 'blue';
+}
+
 export interface AIGuide {
   badPrompt: string; // AI 의존적/나쁜 질문 예시
   goodPrompt: string; // 사고력 확장/올바른 질문 예시
@@ -62,6 +76,8 @@ export interface TreeNode {
   verificationCriteria?: string; // YES/NO로 증명 가능한 객관적 달성 기준
   officialSource?: string; // 발급기관 / 공식 출처 (예: 한국산업인력공단 Q-Net, NCS 등)
   sourceUrl?: string; // 선택적 근거 URL (Grounding 출처 등)
+  examSchedule?: ExamScheduleInfo; // 자격증/공인시험 일정 정보
+  recommendedBooks?: BookRecommendation[]; // 추천 참고서 목록 (구매 링크 + 표지)
   statsWeight?: Partial<Stats>;
   aiGuide?: AIGuide;
 

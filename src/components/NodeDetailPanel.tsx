@@ -3,7 +3,9 @@ import {
   AlertTriangle,
   ArrowUpRight,
   BadgeCheck,
+  BookOpen,
   Building2,
+  Calendar,
   Check,
   CheckCircle2,
   Circle,
@@ -17,11 +19,13 @@ import {
   Radar,
   RotateCcw,
   ShieldAlert,
+  ShoppingCart,
   Sparkles,
   XCircle,
 } from 'lucide-react';
 import { useCareerStore } from '../store/useCareerStore';
 import {
+  BookRecommendation,
   LEAF_CATEGORY_LABELS,
   STAT_KEYS,
   STAT_LABELS,
@@ -30,6 +34,53 @@ import {
   areCompositeConditionsMet,
   isNodeActive,
 } from '../utils/evaluateTree';
+import { getStudyResourcesForNode } from '../data/studyResources';
+
+const COVER_TONE_CLASSES: Record<
+  NonNullable<BookRecommendation['coverTone']>,
+  string
+> = {
+  cyan: 'from-cyan-600 via-sky-700 to-slate-900 border-cyan-400/50',
+  amber: 'from-amber-500 via-orange-600 to-slate-900 border-amber-400/50',
+  emerald: 'from-emerald-600 via-teal-700 to-slate-900 border-emerald-400/50',
+  violet: 'from-violet-600 via-indigo-700 to-slate-900 border-violet-400/50',
+  rose: 'from-rose-600 via-pink-700 to-slate-900 border-rose-400/50',
+  blue: 'from-blue-600 via-indigo-700 to-slate-900 border-blue-400/50',
+};
+
+const BookCoverThumb: React.FC<{ book: BookRecommendation }> = ({ book }) => {
+  const [imgFailed, setImgFailed] = useState(false);
+  const toneClass = COVER_TONE_CLASSES[book.coverTone ?? 'cyan'];
+
+  if (book.coverUrl && !imgFailed) {
+    return (
+      <img
+        src={book.coverUrl}
+        alt={book.title}
+        onError={() => setImgFailed(true)}
+        className="h-20 w-14 shrink-0 rounded-md object-cover border border-slate-700 shadow-md"
+      />
+    );
+  }
+
+  return (
+    <div
+      className={`relative flex h-20 w-14 shrink-0 flex-col justify-between overflow-hidden rounded-md border bg-gradient-to-br p-1.5 shadow-md ${toneClass}`}
+    >
+      {/* Book spine highlight */}
+      <div className="pointer-events-none absolute inset-y-0 left-0 w-1.5 bg-black/35 border-r border-white/15" />
+      <span className="pl-1.5 text-[7px] font-bold uppercase tracking-wider text-white/80">
+        BOOK
+      </span>
+      <span className="pl-1.5 text-[9px] font-extrabold leading-tight text-white line-clamp-3">
+        {book.title}
+      </span>
+      <span className="pl-1.5 text-[7px] text-white/75 truncate">
+        {book.author.split('·')[0].trim()}
+      </span>
+    </div>
+  );
+};
 
 export const NodeDetailPanel: React.FC = () => {
   const activeTree = useCareerStore((s) => s.activeTree);
@@ -462,8 +513,10 @@ export const NodeDetailPanel: React.FC = () => {
 
       {/* Body Content */}
       <div className="flex-1 p-5 space-y-5">
-        {/* LEAF: Stats Weight + AI Guide */}
-        {isLeaf && (
+        {/* LEAF: Stats Weight + Exam Schedule + Recommended Books + AI Guide */}
+        {isLeaf && (() => {
+          const studyResources = getStudyResourcesForNode(selectedNode);
+          return (
           <>
             {selectedNode.statsWeight && (
               <div>
@@ -487,6 +540,68 @@ export const NodeDetailPanel: React.FC = () => {
                         +{selectedNode.statsWeight?.[key]}
                       </strong>
                     </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Exam Schedule Card (when applicable) */}
+            {studyResources.examSchedule && (
+              <div className="rounded-xl border border-indigo-500/35 bg-indigo-950/25 p-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-300">
+                    <Calendar className="w-3.5 h-3.5" />
+                    시험 일정 · 접수 안내
+                  </span>
+                  <a
+                    href={studyResources.examSchedule.officialUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-200 hover:text-white underline"
+                  >
+                    공식 접수처 <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+                <div className="text-xs font-bold text-slate-100">
+                  {studyResources.examSchedule.examName}
+                </div>
+                <p className="text-[11px] leading-relaxed text-indigo-100/85">
+                  {studyResources.examSchedule.scheduleText}
+                </p>
+              </div>
+            )}
+
+            {/* Recommended Reference Books */}
+            {studyResources.books.length > 0 && (
+              <div className="space-y-2.5">
+                <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  <BookOpen className="w-3.5 h-3.5 text-cyan-400" />
+                  추천 참고서 & 구매 링크
+                </h3>
+                <div className="space-y-2">
+                  {studyResources.books.map((book, idx) => (
+                    <a
+                      key={idx}
+                      href={book.purchaseUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="group flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/75 p-2.5 transition hover:border-cyan-400/60 hover:bg-slate-900"
+                    >
+                      <BookCoverThumb book={book} />
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="text-xs font-bold text-slate-100 group-hover:text-cyan-200 line-clamp-2 leading-snug">
+                          {book.title}
+                        </div>
+                        <div className="text-[11px] text-slate-400 truncate">
+                          {book.author}
+                        </div>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300">
+                          <ShoppingCart className="w-3 h-3" />
+                          교보문고 구매하기
+                          <ExternalLink className="w-2.5 h-2.5" />
+                        </span>
+                      </div>
+                    </a>
                   ))}
                 </div>
               </div>
@@ -554,7 +669,8 @@ export const NodeDetailPanel: React.FC = () => {
               </div>
             )}
           </>
-        )}
+          );
+        })()}
 
         {/* COMPOSITE: Unlock Conditions Breakdown */}
         {!isLeaf && (
