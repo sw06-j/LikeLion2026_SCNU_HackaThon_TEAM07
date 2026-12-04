@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
+  Award,
   CheckCircle2,
   Loader2,
   LogIn,
   LogOut,
+  RotateCcw,
+  Settings,
   User,
   UserPlus,
   X,
@@ -32,8 +36,15 @@ async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const AuthWidget: React.FC = () => {
+  const unlockedSkillIds = useCareerStore((s) => s.unlockedSkillIds);
+  const unlockedTitles = useCareerStore((s) => s.unlockedTitles);
+  const surveyNumericPayload = useCareerStore((s) => s.surveyNumericPayload);
+  const restartSurvey = useCareerStore((s) => s.restartSurvey);
+
   const [user, setUser] = useState<AuthUser | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [confirmRetakeSurvey, setConfirmRetakeSurvey] = useState(false);
   const [tab, setTab] = useState<'login' | 'signup'>('login');
 
   const [username, setUsername] = useState('');
@@ -131,29 +142,46 @@ export const AuthWidget: React.FC = () => {
     }
     window.localStorage.removeItem(TOKEN_KEY);
     setUser(null);
+    setProfileOpen(false);
+  };
+
+  const handleConfirmRetakeSurvey = () => {
+    setConfirmRetakeSurvey(false);
+    setProfileOpen(false);
+    restartSurvey();
   };
 
   return (
     <>
-      {/* Floating Auth Status Pill (Bottom-Right so it never covers Dashboard header controls) */}
+      {/* Floating Auth & Personal Profile Settings Pill (Bottom-Right) */}
       <div className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full border border-slate-700/90 bg-slate-900/95 px-3.5 py-2 text-xs text-slate-100 shadow-xl backdrop-blur">
         {user ? (
           <>
-            <span className="inline-flex items-center gap-1.5 font-semibold text-cyan-300">
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmRetakeSurvey(false);
+                setProfileOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 font-semibold text-cyan-300 hover:text-cyan-200 transition cursor-pointer"
+            >
               <User className="w-3.5 h-3.5" />
               {user.nickname}
               <span className="text-[11px] font-normal text-slate-400">
                 (@{user.username})
               </span>
-            </span>
+            </button>
             <span className="text-slate-700">|</span>
             <button
               type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1 text-slate-300 hover:text-rose-300 transition cursor-pointer"
+              onClick={() => {
+                setConfirmRetakeSurvey(false);
+                setProfileOpen(true);
+              }}
+              className="inline-flex items-center gap-1 text-slate-300 hover:text-white transition cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5" />
-              로그아웃
+              <Settings className="w-3.5 h-3.5" />
+              프로필 설정
             </button>
           </>
         ) : (
@@ -183,9 +211,174 @@ export const AuthWidget: React.FC = () => {
               <UserPlus className="w-3.5 h-3.5" />
               회원가입
             </button>
+            <span className="text-slate-700">|</span>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmRetakeSurvey(false);
+                setProfileOpen(true);
+              }}
+              title="개인 프로필 설정"
+              className="inline-flex items-center gap-1 text-slate-300 hover:text-white transition cursor-pointer"
+            >
+              <Settings className="w-3.5 h-3.5" />
+              프로필
+            </button>
           </>
         )}
       </div>
+
+      {/* Personal Profile Settings Modal */}
+      {profileOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+          onClick={() => {
+            setProfileOpen(false);
+            setConfirmRetakeSurvey(false);
+          }}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3.5">
+              <div className="flex items-center gap-2">
+                <Settings className="w-4 h-4 text-cyan-400" />
+                <h2 className="text-base font-extrabold text-white">
+                  개인 프로필 설정
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileOpen(false);
+                  setConfirmRetakeSurvey(false);
+                }}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Account & Persistent Progress Summary */}
+            <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-sm font-bold text-slate-100">
+                    {user ? `${user.nickname} (@${user.username})` : '게스트 모드 (로컬 저장)'}
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">
+                    {user
+                      ? '해금한 스킬과 칭호가 서버 DB에 영구 저장됩니다.'
+                      : '로그인하면 기기를 바꿔도 스킬과 칭호가 영구 동기화됩니다.'}
+                  </div>
+                </div>
+                {user && (
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 hover:border-rose-500/50 hover:text-rose-300 transition cursor-pointer"
+                  >
+                    <LogOut className="w-3 h-3" />
+                    로그아웃
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-xs">
+                <div className="rounded-lg bg-slate-900 px-3 py-2 border border-slate-800">
+                  <span className="text-slate-400 block text-[11px]">
+                    해금한 전역 스킬
+                  </span>
+                  <strong className="text-cyan-300 text-base">
+                    {unlockedSkillIds.length}개
+                  </strong>
+                </div>
+                <div className="rounded-lg bg-slate-900 px-3 py-2 border border-slate-800">
+                  <span className="text-slate-400 block text-[11px]">
+                    보유 전문 칭호
+                  </span>
+                  <strong className="text-amber-300 text-base">
+                    {unlockedTitles.length}개
+                  </strong>
+                </div>
+              </div>
+
+              {unlockedTitles.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {unlockedTitles.map((t) => (
+                    <span
+                      key={t.id}
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200"
+                    >
+                      <Award className="w-3 h-3 text-amber-300" />
+                      {t.label}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Retake Self-Diagnosis Section with Explicit Warning */}
+            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-3">
+              <div>
+                <h3 className="text-xs font-bold text-slate-200">
+                  역량 · 진로 흥미 자가진단 관리
+                </h3>
+                <p className="mt-1 text-[11px] text-slate-400 leading-relaxed">
+                  {surveyNumericPayload
+                    ? '현재 표준 진로 자가진단 프로필이 저장되어 있습니다.'
+                    : '아직 저장된 자가진단 프로필이 없습니다.'}
+                </p>
+              </div>
+
+              {!confirmRetakeSurvey ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmRetakeSurvey(true)}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-500/20 transition cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  역량 자가진단 다시하기
+                </button>
+              ) : (
+                <div className="rounded-xl border border-rose-500/50 bg-rose-950/35 p-3.5 space-y-3">
+                  <div className="flex items-start gap-2 text-xs text-rose-100">
+                    <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />
+                    <div className="space-y-1">
+                      <p className="font-bold text-rose-300">
+                        주의: 기존 자가진단 결과가 덮어씌워집니다
+                      </p>
+                      <p className="text-[11px] leading-relaxed text-rose-100/85">
+                        역량 자가진단을 다시 진행하면 저장된 홀랜드(RIASEC) 흥미
+                        수치와 맞춤 직무 추천 기준이 새로 계산됩니다.
+                        <br />
+                        (이미 해금한 스킬과 보유 칭호는 그대로 유지됩니다.)
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmRetakeSurvey(false)}
+                      className="flex-1 rounded-lg border border-slate-700 bg-slate-900 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer"
+                    >
+                      취소
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleConfirmRetakeSurvey}
+                      className="flex-1 rounded-lg bg-rose-500 py-2 text-xs font-extrabold text-white hover:bg-rose-400 cursor-pointer"
+                    >
+                      경고 확인 · 다시하기
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Compact Auth Modal */}
       {modalOpen && (

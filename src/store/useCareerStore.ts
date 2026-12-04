@@ -20,7 +20,31 @@ import { WEB_DEV_TREE } from '../data/mockTrees';
 
 const SKILLS_STORAGE_KEY = 'skilltree_unlocked_skills';
 const TITLES_STORAGE_KEY = 'skilltree_unlocked_titles';
+const SURVEY_STORAGE_KEY = 'skilltree_survey_payload';
 const AUTH_TOKEN_KEY = 'skilltree_auth_token';
+
+function loadLocalSurveyPayload(): CareerSurveyNumericPayload | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(SURVEY_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      parsed &&
+      typeof parsed.R === 'number' &&
+      typeof parsed.I === 'number' &&
+      typeof parsed.A === 'number' &&
+      typeof parsed.S === 'number' &&
+      typeof parsed.E === 'number' &&
+      typeof parsed.C === 'number'
+    ) {
+      return parsed as CareerSurveyNumericPayload;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 function loadLocalStringArray(key: string): string[] {
   if (typeof window === 'undefined') return [];
@@ -117,6 +141,7 @@ interface CareerStoreState {
   setScreen: (screen: ScreenId) => void;
   setRadarModalOpen: (open: boolean) => void;
   setSurveyNumericPayload: (payload: CareerSurveyNumericPayload) => void;
+  restartSurvey: () => void;
   loadTree: (tree: CareerTree) => void;
   selectNode: (nodeId: string | null) => void;
   toggleLeaf: (nodeId: string, nextChecked?: boolean) => void;
@@ -143,11 +168,12 @@ const savedApiKey =
 
 const initialSkills = loadLocalStringArray(SKILLS_STORAGE_KEY);
 const initialTitles = loadLocalTitles();
+const initialSurveyPayload = loadLocalSurveyPayload();
 
 export const useCareerStore = create<CareerStoreState>((set, get) => ({
-  currentScreen: 'ONBOARDING',
+  currentScreen: initialSurveyPayload ? 'CAREER_SELECT' : 'ONBOARDING',
   isRadarModalOpen: false,
-  surveyNumericPayload: null,
+  surveyNumericPayload: initialSurveyPayload,
 
   unlockedSkillIds: initialSkills,
   unlockedTitles: initialTitles,
@@ -164,7 +190,19 @@ export const useCareerStore = create<CareerStoreState>((set, get) => ({
 
   setRadarModalOpen: (open) => set({ isRadarModalOpen: open }),
 
-  setSurveyNumericPayload: (payload) => set({ surveyNumericPayload: payload }),
+  setSurveyNumericPayload: (payload) => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(SURVEY_STORAGE_KEY, JSON.stringify(payload));
+    }
+    set({ surveyNumericPayload: payload });
+  },
+
+  restartSurvey: () => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(SURVEY_STORAGE_KEY);
+    }
+    set({ surveyNumericPayload: null, currentScreen: 'ONBOARDING' });
+  },
 
   loadTree: (tree) => {
     const { unlockedSkillIds, unlockedTitles } = get();

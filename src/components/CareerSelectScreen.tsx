@@ -128,16 +128,8 @@ export const CareerSelectScreen: React.FC = () => {
   return (
     <div className="min-h-screen w-full bg-slate-950 text-slate-100 flex flex-col items-center justify-center px-4 py-10">
       <div className="w-full max-w-3xl space-y-6">
-        {/* Top Row */}
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => setScreen('ONBOARDING')}
-            className="text-xs font-medium text-slate-400 hover:text-cyan-300 transition cursor-pointer"
-          >
-            ← 자가진단 다시 하기
-          </button>
-
+        {/* Top Row (No one-off back-to-onboarding button; retake survey lives in Personal Profile Settings) */}
+        <div className="flex items-center justify-end">
           <button
             type="button"
             onClick={() => setShowApiKeyBox((v) => !v)}
