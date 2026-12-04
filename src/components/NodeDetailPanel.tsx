@@ -1,20 +1,31 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowUpRight,
+  BadgeCheck,
+  Building2,
   Check,
   CheckCircle2,
   Circle,
+  ClipboardCheck,
   Copy,
   Crown,
+  ExternalLink,
+  HelpCircle,
   Lightbulb,
   Lock,
   Radar,
+  RotateCcw,
   ShieldAlert,
   Sparkles,
+  XCircle,
 } from 'lucide-react';
 import { useCareerStore } from '../store/useCareerStore';
-import { STAT_KEYS, STAT_LABELS } from '../types/career';
+import {
+  LEAF_CATEGORY_LABELS,
+  STAT_KEYS,
+  STAT_LABELS,
+} from '../types/career';
 import { isNodeActive } from '../utils/evaluateTree';
 
 export const NodeDetailPanel: React.FC = () => {
@@ -28,6 +39,16 @@ export const NodeDetailPanel: React.FC = () => {
   );
 
   const [copiedKey, setCopiedKey] = useState<'good' | 'bad' | null>(null);
+  const [quizOpen, setQuizOpen] = useState(false);
+  const [selectedOption, setSelectedOption] = useState<number | null>(null);
+  const [quizResult, setQuizResult] = useState<'IDLE' | 'PASS' | 'FAIL'>('IDLE');
+
+  // Reset quiz UI state whenever the user selects a different node
+  useEffect(() => {
+    setQuizOpen(false);
+    setSelectedOption(null);
+    setQuizResult('IDLE');
+  }, [selectedNodeId, activeTree.id]);
 
   const nodeMap = new Map(activeTree.nodes.map((n) => [n.id, n]));
   const selectedNode = selectedNodeId
@@ -47,7 +68,7 @@ export const NodeDetailPanel: React.FC = () => {
   if (!selectedNode) {
     return (
       <div className="flex h-full items-center justify-center p-6 text-center text-slate-400">
-        트리의 노드를 클릭하면 상세 정보와 AI 학습 가이드를 확인할 수 있습니다.
+        트리의 노드를 클릭하면 상세 정보와 검증 퀴즈, AI 가이드를 확인할 수 있습니다.
       </div>
     );
   }
@@ -56,12 +77,23 @@ export const NodeDetailPanel: React.FC = () => {
   const isJob = selectedNode.type === 'COMPOSITE' && selectedNode.tier >= 2;
   const isChecked = isLeaf && Boolean(selectedNode.checked);
   const isUnlocked = !isLeaf && Boolean(selectedNode.unlocked);
+  const hasQuiz = isLeaf && Boolean(selectedNode.quiz);
+
+  const handleSubmitQuiz = () => {
+    if (!selectedNode.quiz || selectedOption === null) return;
+    if (selectedOption === selectedNode.quiz.correctIndex) {
+      setQuizResult('PASS');
+      toggleLeaf(selectedNode.id, true);
+    } else {
+      setQuizResult('FAIL');
+    }
+  };
 
   return (
     <aside className="flex h-full flex-col overflow-y-auto bg-slate-900/95 border-l border-slate-800">
       {/* Header */}
       <div className="border-b border-slate-800 p-5">
-        <div className="flex items-center justify-between gap-2 mb-2">
+        <div className="flex flex-wrap items-center gap-2 mb-2">
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
               isLeaf
@@ -76,11 +108,17 @@ export const NodeDetailPanel: React.FC = () => {
             {isLeaf ? (
               isChecked ? (
                 <>
-                  <CheckCircle2 className="w-3.5 h-3.5" /> 기초 스킬 · 완료
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  {selectedNode.category
+                    ? `${LEAF_CATEGORY_LABELS[selectedNode.category]} · 검증 완료`
+                    : '기초 스킬 · 완료'}
                 </>
               ) : (
                 <>
-                  <Circle className="w-3.5 h-3.5" /> 기초 스킬 · 미완료
+                  <Circle className="w-3.5 h-3.5" />
+                  {selectedNode.category
+                    ? `${LEAF_CATEGORY_LABELS[selectedNode.category]} · 미완료`
+                    : '기초 스킬 · 미완료'}
                 </>
               )
             ) : isUnlocked ? (
@@ -101,36 +139,182 @@ export const NodeDetailPanel: React.FC = () => {
           </span>
         </div>
 
-        <h2 className="text-xl font-bold text-slate-100 leading-snug">
+        <h2 className="text-lg font-bold text-slate-100 leading-snug">
           {selectedNode.label}
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-slate-300">
+        <p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-300">
           {selectedNode.description}
         </p>
 
-        {/* LEAF ONLY: Check Toggle Button */}
+        {/* Official Source & Objective Verification Criteria (LEAF ONLY) */}
+        {isLeaf && (selectedNode.officialSource || selectedNode.verificationCriteria) && (
+          <div className="mt-3.5 space-y-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+            {selectedNode.officialSource && (
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-cyan-300">
+                  <Building2 className="w-3.5 h-3.5 shrink-0" />
+                  {selectedNode.officialSource}
+                </span>
+                {selectedNode.sourceUrl && (
+                  <a
+                    href={selectedNode.sourceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-cyan-300 underline"
+                  >
+                    근거 출처 <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+              </div>
+            )}
+            {selectedNode.verificationCriteria && (
+              <div className="flex items-start gap-1.5 text-xs text-slate-300 leading-relaxed">
+                <ClipboardCheck className="w-3.5 h-3.5 shrink-0 text-emerald-400 mt-0.5" />
+                <span>
+                  <strong className="text-slate-200">객관적 달성 기준:</strong>{' '}
+                  {selectedNode.verificationCriteria}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* LEAF ONLY: Quiz Gate OR Toggle Button */}
         {isLeaf && (
-          <button
-            type="button"
-            onClick={() => toggleLeaf(selectedNode.id)}
-            className={`mt-4 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all cursor-pointer ${
-              isChecked
-                ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/70 hover:bg-cyan-500/30'
-                : 'bg-cyan-500 text-slate-950 hover:bg-cyan-400 shadow-lg shadow-cyan-500/20'
-            }`}
-          >
+          <div className="mt-4">
             {isChecked ? (
-              <>
-                <CheckCircle2 className="w-4 h-4" />
-                학습 완료 체크됨 (클릭 시 해제)
-              </>
+              <div className="space-y-2">
+                {quizResult === 'PASS' && selectedNode.quiz && (
+                  <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3 text-xs text-emerald-200">
+                    <div className="flex items-center gap-1.5 font-bold text-emerald-300 mb-1">
+                      <BadgeCheck className="w-4 h-4" />
+                      실력 검증 퀴즈 통과! 노드가 해금되었습니다.
+                    </div>
+                    <p className="leading-relaxed opacity-90">
+                      {selectedNode.quiz.explanation}
+                    </p>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    toggleLeaf(selectedNode.id, false);
+                    setQuizResult('IDLE');
+                    setQuizOpen(false);
+                    setSelectedOption(null);
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/60 bg-cyan-500/15 px-4 py-2.5 text-xs font-bold text-cyan-200 hover:bg-cyan-500/25 transition cursor-pointer"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  검증 완료됨 (클릭 시 해제 · 연쇄 소등)
+                </button>
+              </div>
+            ) : hasQuiz ? (
+              !quizOpen ? (
+                <button
+                  type="button"
+                  onClick={() => setQuizOpen(true)}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 px-4 py-3 text-sm font-extrabold text-slate-950 shadow-lg shadow-cyan-500/20 hover:brightness-110 transition cursor-pointer"
+                >
+                  <HelpCircle className="w-4 h-4" />
+                  실력 검증 퀴즈 풀고 완료하기
+                </button>
+              ) : (
+                <div className="rounded-xl border border-cyan-500/40 bg-slate-950/90 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-300">
+                      <HelpCircle className="w-4 h-4" />
+                      기초 실력 검증 퀴즈
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuizOpen(false);
+                        setSelectedOption(null);
+                        setQuizResult('IDLE');
+                      }}
+                      className="text-[11px] text-slate-400 hover:text-slate-200 cursor-pointer"
+                    >
+                      닫기
+                    </button>
+                  </div>
+
+                  <p className="text-xs font-semibold leading-relaxed text-slate-100">
+                    Q. {selectedNode.quiz!.question}
+                  </p>
+
+                  <div className="space-y-1.5">
+                    {selectedNode.quiz!.options.map((opt, idx) => {
+                      const isPicked = selectedOption === idx;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            setSelectedOption(idx);
+                            if (quizResult === 'FAIL') setQuizResult('IDLE');
+                          }}
+                          className={`flex w-full items-start gap-2 rounded-lg border px-3 py-2 text-left text-xs transition cursor-pointer ${
+                            isPicked
+                              ? 'border-cyan-400 bg-cyan-950/50 text-cyan-100 font-semibold'
+                              : 'border-slate-800 bg-slate-900/90 text-slate-300 hover:border-slate-700'
+                          }`}
+                        >
+                          <span className="shrink-0 font-bold text-slate-400">
+                            {idx + 1}.
+                          </span>
+                          <span className="leading-snug">{opt}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {quizResult === 'FAIL' && (
+                    <div className="rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-200 space-y-1">
+                      <div className="flex items-center gap-1.5 font-bold text-rose-300">
+                        <XCircle className="w-4 h-4" />
+                        오답입니다! 개념을 다시 확인해보세요.
+                      </div>
+                      <p className="leading-relaxed opacity-90">
+                        {selectedNode.quiz!.explanation}
+                      </p>
+                      <p className="text-[11px] text-amber-200/90 pt-1">
+                        Tip: 아래 &ldquo;사고력 확장 질문(Good)&rdquo;으로 학습한 뒤 다시 도전하세요.
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={selectedOption === null}
+                      onClick={handleSubmitQuiz}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-cyan-500 px-3 py-2 text-xs font-extrabold text-slate-950 hover:bg-cyan-400 disabled:opacity-40 transition cursor-pointer"
+                    >
+                      {quizResult === 'FAIL' ? (
+                        <>
+                          <RotateCcw className="w-3.5 h-3.5" /> 다시 제출하기
+                        </>
+                      ) : (
+                        <>
+                          <Check className="w-3.5 h-3.5" /> 정답 확인 및 해금
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )
             ) : (
-              <>
+              <button
+                type="button"
+                onClick={() => toggleLeaf(selectedNode.id)}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-500 px-4 py-3 text-sm font-bold text-slate-950 hover:bg-cyan-400 transition cursor-pointer"
+              >
                 <Circle className="w-4 h-4" />
                 학습 완료 체크하기
-              </>
+              </button>
             )}
-          </button>
+          </div>
         )}
 
         {/* COMPOSITE ONLY: Read-only notice + optional Radar CTA for job nodes */}
@@ -195,7 +379,7 @@ export const NodeDetailPanel: React.FC = () => {
             {selectedNode.aiGuide && (
               <div className="space-y-3">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  올바른 AI 활용 가이드
+                  이 자격·실무 준비를 위한 AI 활용 가이드
                 </h3>
 
                 {/* Bad Prompt */}

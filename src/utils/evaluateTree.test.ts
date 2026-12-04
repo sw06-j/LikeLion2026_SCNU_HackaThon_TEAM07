@@ -13,13 +13,36 @@ import {
   WEB_DEV_TREE,
 } from '../data/mockTrees';
 
-describe('CareerTree Integrity & Bottom-Up DAG Evaluation', () => {
-  it('validates all built-in mock trees with zero errors', () => {
+describe('CareerTree Integrity, Quality Harness & Bottom-Up DAG Evaluation', () => {
+  it('validates all built-in mock trees with strictQuality enabled (zero errors)', () => {
     for (const [id, tree] of Object.entries(MOCK_TREES)) {
-      const result = validateCareerTree(tree);
-      expect(result.errors, `Tree ${id} should have no errors`).toEqual([]);
+      const result = validateCareerTree(tree, { strictQuality: true });
+      expect(result.errors, `Tree ${id} should pass strict quality`).toEqual([]);
       expect(result.valid).toBe(true);
     }
+  });
+
+  it('rejects vague leaf labels and missing quizzes in strictQuality mode', () => {
+    const vagueTree = {
+      ...KOREAN_TEACHER_TREE,
+      nodes: [
+        ...KOREAN_TEACHER_TREE.nodes,
+        {
+          id: 'vague-leaf',
+          label: 'AI 활용 주방 꾸미기',
+          description: '추상적 노드',
+          type: 'LEAF' as const,
+          tier: 0,
+          checked: false,
+        },
+      ],
+    };
+
+    const result = validateCareerTree(vagueTree, { strictQuality: true });
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.includes('꾸미기'))).toBe(true);
+    expect(result.errors.some((e) => e.includes('quiz'))).toBe(true);
+    expect(result.errors.some((e) => e.includes('officialSource'))).toBe(true);
   });
 
   it('prevents direct clicking/toggling on COMPOSITE nodes (Read-only rule)', () => {
@@ -45,11 +68,10 @@ describe('CareerTree Integrity & Bottom-Up DAG Evaluation', () => {
     expect(tree.nodes.find((n) => n.id === 'web-mid-collab')?.unlocked).toBe(true);
     expect(tree.nodes.find((n) => n.id === 'web-job-junior')?.unlocked).toBe(true);
 
-    // Now uncheck 'html' -> cascading lock-off of web-mid-ui AND web-job-junior!
+    // Uncheck 'html' -> cascading lock-off of web-mid-ui AND web-job-junior!
     tree = toggleLeafNode(tree, 'html', false);
     expect(tree.nodes.find((n) => n.id === 'web-mid-ui')?.unlocked).toBe(false);
     expect(tree.nodes.find((n) => n.id === 'web-job-junior')?.unlocked).toBe(false);
-    // web-mid-collab remains unlocked because it does not depend on html
     expect(tree.nodes.find((n) => n.id === 'web-mid-collab')?.unlocked).toBe(true);
   });
 
@@ -79,7 +101,7 @@ describe('CareerTree Integrity & Bottom-Up DAG Evaluation', () => {
     expect(['exp-job-fe', 'exp-job-ai']).toContain(ranked[0].node.id);
   });
 
-  it('detects invalid condition references and cycles in validateCareerTree', () => {
+  it('detects invalid condition references in validateCareerTree', () => {
     const broken = {
       ...KOREAN_TEACHER_TREE,
       nodes: [

@@ -1,8 +1,10 @@
 import { CareerTree } from '../types/career';
 import { evaluateTree, validateCareerTree } from '../utils/evaluateTree';
 
-const SYSTEM_PROMPT = `You are a career curriculum architect designing a DAG skill tree for the AI era.
-Return ONLY valid JSON matching this TypeScript interface:
+const SYSTEM_PROMPT = `You are a Korean career curriculum architect and qualification verification specialist.
+Use Google Search grounding to look up REAL, officially recognized Korean certifications (한국산업인력공단 Q-Net, 한국데이터산업진흥원 Kdata, 대한상공회의소, NCS 국가직무능력표준, 관련 부처 면허), standardized exams, and concrete industry hiring requirements for the requested career.
+
+Return ONLY valid JSON (no prose outside the JSON object) matching this exact TypeScript interface:
 {
   "id": "string (kebab-case unique id)",
   "mode": "FIXED" | "OPEN",
@@ -10,22 +12,34 @@ Return ONLY valid JSON matching this TypeScript interface:
   "nodes": [
     {
       "id": "string (unique kebab-case)",
-      "label": "string (concise Korean skill or job name)",
+      "label": "string (concise Korean objective qualification, exam, experience, or artifact name)",
       "description": "string (1-2 Korean sentences)",
       "type": "LEAF" | "COMPOSITE",
       "tier": 0 | 1 | 2,
-      // Only for LEAF (tier 0):
+
+      // REQUIRED for every LEAF (tier 0):
       "checked": false,
+      "category": "CERTIFICATION" | "EXAM" | "EXPERIENCE" | "ARTIFACT",
+      "verificationCriteria": "string (YES/NO objectively verifiable completion criterion in Korean)",
+      "officialSource": "string (real issuing body or standard, e.g., 한국산업인력공단 Q-Net, NCS, 대한상공회의소)",
+      "quiz": {
+        "question": "string (1 realistic multiple-choice verification question testing real domain knowledge)",
+        "options": ["opt1", "opt2", "opt3", "opt4"],
+        "correctIndex": 0,
+        "explanation": "string (concise Korean explanation of why the answer is correct)"
+      },
       "statsWeight": { "theory"?: number, "practice"?: number, "problemSolving"?: number, "creativity"?: number, "communication"?: number, "aiLiteracy"?: number },
       "aiGuide": {
         "badPrompt": "string (AI-dependent copy-paste prompt in Korean)",
-        "goodPrompt": "string (critical-thinking prompt in Korean)",
+        "goodPrompt": "string (critical-thinking prompt in Korean for preparing this exact qualification/experience)",
         "tip": "string (practical learning tip in Korean)"
       },
-      // Only for COMPOSITE (tier 1 or 2):
+
+      // REQUIRED for every COMPOSITE (tier 1 or 2):
       "unlocked": false,
       "unlockConditions": [["node-id-1", "node-id-2"]], // OR of ANDs
-      // Only for final job COMPOSITE (tier 2):
+
+      // REQUIRED for final job COMPOSITE (tier 2):
       "requiredMinStats": { "theory": number, "practice": number, "problemSolving": number, "creativity": number, "communication": number, "aiLiteracy": number }
     }
   ],
@@ -34,13 +48,42 @@ Return ONLY valid JSON matching this TypeScript interface:
   ]
 }
 
-STRICT RULES:
-1. Create 5~6 LEAF nodes (tier 0), 2~3 mid COMPOSITE nodes (tier 1), and 1 final job COMPOSITE node (tier 2) if mode is FIXED, or 3 final job COMPOSITE nodes (tier 2) if mode is OPEN.
-2. Every ID referenced in unlockConditions and edges MUST exist in nodes.
-3. No cycles! Edges must always go from lower tier to higher tier (source -> target).
-4. At least one COMPOSITE node should demonstrate an OR-of-ANDs unlockConditions array (2+ inner arrays).
-5. All text must be natural Korean. statsWeight values per LEAF should sum to ~40-65 across 2-4 axes so stats grow smoothly without spikes. requiredMinStats values must be between 45 and 85.`;
+STRICT HARNESS RULES:
+1. NEVER invent fake certifications. Only include real qualifications, exams, measurable practical experiences (e.g., "실무 6개월+"), or concrete portfolio artifacts.
+2. FORBIDDEN vague/subjective LEAF titles: do NOT use words like "꾸미기", "열정", "감각 기르기", "마인드셋", "센스". Do NOT make "AI로 ~하기" a LEAF node title; put AI usage guidance strictly inside aiGuide.
+3. Create 5~6 LEAF nodes (tier 0), 2~3 mid COMPOSITE nodes (tier 1), and 1 final job COMPOSITE node (tier 2) if mode is FIXED, or 3 final job COMPOSITE nodes (tier 2) if mode is OPEN.
+4. Every ID referenced in unlockConditions and edges MUST exist in nodes. Zero cycles! Edges always flow lower tier -> higher tier.
+5. At least one COMPOSITE node MUST have an OR-of-ANDs unlockConditions array (2+ inner arrays).
+6. Each statsWeight value on a LEAF must be between 0 and 45 (no single-axis spikes > 50). requiredMinStats values must be 45~85.
+7. Every LEAF quiz MUST have 4 distinct options and a valid correctIndex (0~3).`;
 
+/**
+ * Robustly extracts a JSON object from raw LLM output (handles markdown fences from grounded responses).
+ */
+function extractJsonObject(rawText: string): string {
+  const trimmed = rawText.trim();
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced?.[1]) {
+    return fenced[1].trim();
+  }
+  const firstBrace = trimmed.indexOf('{');
+  const lastBrace = trimmed.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    return trimmed.slice(firstBrace, lastBrace + 1);
+  }
+  return trimmed;
+}
+
+interface GeminiGroundingChunk {
+  web?: { uri?: string; title?: string };
+}
+
+/**
+ * 3-Stage Harness for Dynamic Career Tree Generation:
+ * 1) Real-time Google Search Grounding (fact retrieval)
+ * 2) Strict Anti-Vagueness Schema Prompting
+ * 3) Deterministic Validator + Automated Self-Correction Retry Loop (max 2 retries)
+ */
 export async function generateCareerTreeWithGemini(
   query: string,
   mode: 'FIXED' | 'OPEN',
@@ -56,65 +99,120 @@ export async function generateCareerTreeWithGemini(
     apiKey.trim()
   )}`;
 
-  const userPrompt = `목표 키워드: "${query}"
+  const conversation: { role: 'user' | 'model'; parts: { text: string }[] }[] = [
+    {
+      role: 'user',
+      parts: [
+        {
+          text: `목표 키워드: "${query}"
 트리 모드: "${mode}"
-위 직무/분야에 맞는 AI 시대 진로 테크트리 JSON을 생성하세요.`;
+실제 한국 자격증(큐넷/NCS/공신력 기관), 공인시험, 정량 실무 경험, 검증 산출물과 실력 검증 퀴즈가 포함된 진로 테크트리 JSON을 생성하세요.`,
+        },
+      ],
+    },
+  ];
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
+  const MAX_ATTEMPTS = 3; // 1 initial + up to 2 self-correction retries
+  let lastErrors: string[] = [];
+
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    // Use Google Search Grounding on the initial generation to pull real-world facts
+    const useGrounding = attempt === 1;
+    const payload: Record<string, unknown> = {
       systemInstruction: {
         parts: [{ text: SYSTEM_PROMPT }],
       },
-      contents: [
+      contents: conversation,
+      generationConfig: {
+        temperature: 0.3,
+        ...(useGrounding ? {} : { responseMimeType: 'application/json' }),
+      },
+      ...(useGrounding ? { tools: [{ google_search: {} }] } : {}),
+    };
+
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      const errText = await response.text().catch(() => '');
+      throw new Error(
+        `Gemini API 호출 실패 (${response.status}): ${errText.slice(0, 180) || 'API 키 또는 네트워크를 확인하세요.'}`
+      );
+    }
+
+    const data = await response.json();
+    const candidate = data?.candidates?.[0];
+    const rawText: string | undefined = candidate?.content?.parts
+      ?.map((p: { text?: string }) => p.text ?? '')
+      .join('\n')
+      .trim();
+
+    if (!rawText) {
+      lastErrors = ['LLM 응답에서 텍스트를 추출하지 못했습니다.'];
+      continue;
+    }
+
+    // Collect grounding URLs if present
+    const groundingChunks: GeminiGroundingChunk[] =
+      candidate?.groundingMetadata?.groundingChunks ?? [];
+    const primarySourceUrl = groundingChunks.find((c) => c.web?.uri)?.web?.uri;
+
+    let parsed: CareerTree;
+    try {
+      const jsonStr = extractJsonObject(rawText);
+      parsed = JSON.parse(jsonStr) as CareerTree;
+    } catch {
+      lastErrors = ['LLM이 올바른 JSON 형식을 반환하지 않았습니다.'];
+      conversation.push({ role: 'model', parts: [{ text: rawText }] });
+      conversation.push({
+        role: 'user',
+        parts: [
+          {
+            text: '이전 응답이 유효한 JSON이 아닙니다. 설명 텍스트 없이 오직 순수 JSON 객체만 다시 반환하세요.',
+          },
+        ],
+      });
+      continue;
+    }
+
+    // Normalize metadata
+    parsed.mode = mode;
+    if (!parsed.id) {
+      parsed.id = `llm-${Date.now()}`;
+    }
+
+    // Attach grounded URL to LEAF nodes lacking explicit sourceUrl
+    if (primarySourceUrl && Array.isArray(parsed.nodes)) {
+      parsed.nodes = parsed.nodes.map((n) =>
+        n.type === 'LEAF' && !n.sourceUrl
+          ? { ...n, sourceUrl: primarySourceUrl }
+          : n
+      );
+    }
+
+    // Stage 3: Strict Quality + Structural DAG Validation
+    const validation = validateCareerTree(parsed, { strictQuality: true });
+    if (validation.valid) {
+      return evaluateTree(parsed);
+    }
+
+    // Self-correction feedback for next retry
+    lastErrors = validation.errors;
+    conversation.push({ role: 'model', parts: [{ text: rawText }] });
+    conversation.push({
+      role: 'user',
+      parts: [
         {
-          role: 'user',
-          parts: [{ text: userPrompt }],
+          text: `다음 하네스 검증 오류가 발생했습니다. 아래 오류를 모두 수정하여 완전한 JSON만 다시 반환하세요:\n- ${validation.errors.join('\n- ')}`,
         },
       ],
-      generationConfig: {
-        responseMimeType: 'application/json',
-        temperature: 0.4,
-      },
-    }),
-  });
-
-  if (!response.ok) {
-    const errText = await response.text().catch(() => '');
-    throw new Error(
-      `Gemini API 호출 실패 (${response.status}): ${errText.slice(0, 180) || 'API 키 또는 네트워크를 확인하세요.'}`
-    );
+    });
   }
 
-  const data = await response.json();
-  const rawText: string | undefined =
-    data?.candidates?.[0]?.content?.parts?.[0]?.text;
-
-  if (!rawText) {
-    throw new Error('LLM 응답에서 트리 JSON을 추출하지 못했습니다.');
-  }
-
-  let parsed: CareerTree;
-  try {
-    parsed = JSON.parse(rawText) as CareerTree;
-  } catch {
-    throw new Error('LLM이 올바른 JSON 형식을 반환하지 않았습니다.');
-  }
-
-  // Normalize mode and ID
-  parsed.mode = mode;
-  if (!parsed.id) {
-    parsed.id = `llm-${Date.now()}`;
-  }
-
-  // Strict Validator Check (ID integrity + DAG cycle check)
-  const validation = validateCareerTree(parsed);
-  if (!validation.valid) {
-    throw new Error(
-      `생성된 트리가 무결성 검증에 실패했습니다: ${validation.errors.join(' / ')}`
-    );
-  }
-
-  return evaluateTree(parsed);
+  throw new Error(
+    `하네스 검증(${MAX_ATTEMPTS}회 시도) 실패: ${lastErrors.join(' / ')}`
+  );
 }

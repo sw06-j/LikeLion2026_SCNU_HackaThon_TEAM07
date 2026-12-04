@@ -26,6 +26,22 @@ export const STAT_LABELS: Record<StatKey, string> = {
   aiLiteracy: 'AI 활용력',
 };
 
+export type LeafCategory = 'CERTIFICATION' | 'EXAM' | 'EXPERIENCE' | 'ARTIFACT';
+
+export const LEAF_CATEGORY_LABELS: Record<LeafCategory, string> = {
+  CERTIFICATION: '자격증',
+  EXAM: '공인시험',
+  EXPERIENCE: '실무경험',
+  ARTIFACT: '검증산출물',
+};
+
+export interface LeafQuiz {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
 export interface AIGuide {
   badPrompt: string; // AI 의존적/나쁜 질문 예시
   goodPrompt: string; // 사고력 확장/올바른 질문 예시
@@ -41,6 +57,11 @@ export interface TreeNode {
 
   // LEAF 전용
   checked?: boolean;
+  category?: LeafCategory;
+  verificationCriteria?: string; // YES/NO로 증명 가능한 객관적 달성 기준
+  officialSource?: string; // 발급기관 / 공식 출처 (예: 한국산업인력공단 Q-Net, NCS 등)
+  sourceUrl?: string; // 선택적 근거 URL (Grounding 출처 등)
+  quiz?: LeafQuiz; // 통과해야 해금되는 기초 검증 퀴즈
   statsWeight?: Partial<Stats>;
   aiGuide?: AIGuide;
 

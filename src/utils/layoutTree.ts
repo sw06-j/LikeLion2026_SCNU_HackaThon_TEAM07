@@ -9,8 +9,8 @@ export interface SkillNodeData extends Record<string, unknown> {
   onQuickToggleLeaf: (nodeId: string) => void;
 }
 
-const NODE_WIDTH = 224;
-const NODE_HEIGHT = 92;
+const NODE_WIDTH = 244;
+const NODE_HEIGHT = 104;
 
 export function buildFlowElements(
   tree: CareerTree,
@@ -21,7 +21,7 @@ export function buildFlowElements(
   dagreGraph.setDefaultEdgeLabel(() => ({}));
   dagreGraph.setGraph({
     rankdir: 'BT', // Bottom-to-Top: Leaf(0) at bottom -> Mid(1) -> Job(2) at top
-    nodesep: 42,
+    nodesep: 40,
     ranksep: 96,
     marginx: 32,
     marginy: 32,
