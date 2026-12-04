@@ -17,7 +17,7 @@ import {
   findMatchingMockTree,
 } from '../data/mockTrees';
 import { generateCareerTreeWithGemini } from '../services/llmTreeGenerator';
-import { scoreCareerMatchByRiasec } from '../utils/careerSurveyPipeline';
+import { calculateHollandJobMatch } from '../utils/careerSurveyPipeline';
 
 export const CareerSelectScreen: React.FC = () => {
   const surveyNumericPayload = useCareerStore((s) => s.surveyNumericPayload);
@@ -37,17 +37,16 @@ export const CareerSelectScreen: React.FC = () => {
   const [showApiKeyBox, setShowApiKeyBox] = useState(false);
   const [apiKeyDraft, setApiKeyDraft] = useState(geminiApiKey);
 
-  // 표준 RIASEC 수치 벡터 간 코사인 유사도로 추천 직무 3가지 산출 (순수 수치 기반)
+  // 표준 Holland RIASEC 6개 수치 기반 직업 일치도 공식으로 추천 직무 3가지 산출
   const recommendedCards = useMemo(() => {
-    const userRiasec = surveyNumericPayload?.riasec;
     const scored = CAREER_PRESET_CHIPS.map((chip) => ({
       ...chip,
-      matchScore: userRiasec
-        ? scoreCareerMatchByRiasec(userRiasec, chip.riasecProfile)
+      matchScore: surveyNumericPayload
+        ? calculateHollandJobMatch(surveyNumericPayload, chip.hollandCode)
         : null,
     }));
 
-    if (userRiasec) {
+    if (surveyNumericPayload) {
       scored.sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0));
     }
 
@@ -297,7 +296,7 @@ export const CareerSelectScreen: React.FC = () => {
                       <div className="flex items-center justify-between mb-2">
                         <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
                           추천 #{idx + 1}
-                          {card.matchScore !== null ? ` · 유사도 ${card.matchScore}%` : ''}
+                          {card.matchScore !== null ? ` · 일치도 ${card.matchScore}%` : ''}
                         </span>
                         <span className="text-[10px] font-semibold text-slate-400">
                           {card.mode === 'OPEN' ? '탐색 모드' : '목표 지정'}

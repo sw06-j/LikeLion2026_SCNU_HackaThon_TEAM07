@@ -10,6 +10,7 @@ import {
   evaluateTree,
   toggleLeafNode,
 } from '../utils/evaluateTree';
+import { deriveBaseStatsFromRiasec } from '../utils/careerSurveyPipeline';
 import { WEB_DEV_TREE } from '../data/mockTrees';
 
 interface CareerStoreState {
@@ -130,5 +131,7 @@ export const useCareerStore = create<CareerStoreState>((set) => ({
 export function getEffectiveBaseStats(
   payload: CareerSurveyNumericPayload | null
 ): Stats {
-  return payload?.baseStats ?? DEFAULT_BASE_STATS ?? EMPTY_STATS;
+  return payload
+    ? deriveBaseStatsFromRiasec(payload)
+    : DEFAULT_BASE_STATS ?? EMPTY_STATS;
 }

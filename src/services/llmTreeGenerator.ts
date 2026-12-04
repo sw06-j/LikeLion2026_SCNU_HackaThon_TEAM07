@@ -57,9 +57,9 @@ export async function generateCareerTreeWithGemini(
     apiKey.trim()
   )}`;
 
-  // 설문 원문 텍스트 없이 표준화된 수치 벡터 JSON만 전달
+  // 설문 원문 텍스트 없이 Holland RIASEC 6개 수치(8~40)만 전달
   const numericContext = numericPayload
-    ? `\n표준 진로 설문 수치 벡터 (0~100 / baseStats 0~45):\n${JSON.stringify(numericPayload)}`
+    ? `\n표준 홀랜드 RIASEC 6개 수치 (각 8~40점):\n${JSON.stringify(numericPayload)}`
     : '';
 
   const userPrompt = `목표 키워드: "${query}"
