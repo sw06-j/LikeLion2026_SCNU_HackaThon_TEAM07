@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync } from 'node:sqlite';
 import { RIASEC_QUESTIONS } from './riasec.ts';
 
 export type Db = DatabaseSync;
@@ -43,7 +44,9 @@ export function openDb(path: string): Db {
   if (path !== ':memory:') {
     mkdirSync(dirname(path), { recursive: true });
   }
-  const db = new DatabaseSync(path);
+  const req = createRequire(import.meta.url);
+  const { DatabaseSync: SqliteDatabaseSync } = req('node:sqlite') as typeof import('node:sqlite');
+  const db = new SqliteDatabaseSync(path);
   db.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;
