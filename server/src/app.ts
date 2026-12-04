@@ -7,21 +7,44 @@ import {
   createTreeCacheRepo,
   createUserRepo,
   type Db,
+  type ProgressRepo,
+  type TreeCacheRepo,
+  type UserRepo,
 } from './db.ts';
 import { HttpError, errorHandler } from './errors.ts';
 import { createProgressRouter } from './progress/routes.ts';
 import { createTreeCacheRouter } from './trees/routes.ts';
 
-export function createApp(db: Db) {
+export interface AppRepos {
+  users: UserRepo;
+  treeCache: TreeCacheRepo;
+  progress: ProgressRepo;
+}
+
+function isAppRepos(arg: Db | AppRepos): arg is AppRepos {
+  return typeof arg === 'object' && arg !== null && 'users' in arg;
+}
+
+export function createApp(dbOrRepos: Db | AppRepos) {
   const app = express();
   app.disable('x-powered-by');
 
-  app.use(cors({ origin: config.clientOrigin.split(',').map((o) => o.trim()) }));
+  const corsOrigin = process.env.CLIENT_ORIGIN
+    ? config.clientOrigin.split(',').map((o) => o.trim())
+    : process.env.VERCEL
+      ? true
+      : config.clientOrigin.split(',').map((o) => o.trim());
+
+  app.use(cors({ origin: corsOrigin }));
   app.use(express.json({ limit: '500kb' }));
 
-  const users = createUserRepo(db);
-  const treeCache = createTreeCacheRepo(db);
-  const progress = createProgressRepo(db);
+  const { users, treeCache, progress } = isAppRepos(dbOrRepos)
+    ? dbOrRepos
+    : {
+        users: createUserRepo(dbOrRepos),
+        treeCache: createTreeCacheRepo(dbOrRepos),
+        progress: createProgressRepo(dbOrRepos),
+      };
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
