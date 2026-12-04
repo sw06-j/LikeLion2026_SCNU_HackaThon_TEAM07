@@ -43,7 +43,7 @@ export const AccountMenu: React.FC = () => {
         aria-expanded={open}
         aria-controls={menuId}
         aria-label={`계정 메뉴 (${user.nickname})`}
-        className="inline-flex min-h-9 max-w-[11rem] items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition cursor-pointer"
+        className="inline-flex min-h-9 max-w-[11rem] items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-peach/70 hover:bg-peach/10 transition cursor-pointer"
       >
         <UserRound className="h-4 w-4 shrink-0 text-slate-400" />
         <span className="hidden truncate sm:inline">{user.nickname}</span>

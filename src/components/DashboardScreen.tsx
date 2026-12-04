@@ -53,7 +53,7 @@ export const DashboardScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setScreen('CAREER_SELECT')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-peach/70 hover:bg-peach/10 hover:text-white transition cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             진로 변경
@@ -113,7 +113,7 @@ export const DashboardScreen: React.FC = () => {
             type="button"
             onClick={resetTreeProgress}
             title="체크 상태 초기화"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 hover:border-peach/70 hover:bg-peach/10 hover:text-white transition cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">초기화</span>
@@ -122,7 +122,7 @@ export const DashboardScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setRadarModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 px-4 py-2 text-xs sm:text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 hover:brightness-110 transition cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand to-cyan-400 px-4 py-2 text-xs sm:text-sm font-bold text-slate-950 shadow-lg shadow-brand/25 hover:brightness-110 transition cursor-pointer"
           >
             <Radar className="w-4 h-4" />
             내 역량 프로필

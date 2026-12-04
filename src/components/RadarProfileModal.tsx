@@ -107,7 +107,7 @@ export const RadarProfileModal: React.FC = () => {
       onClick={() => setOpen(false)}
     >
       <div
-        className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl"
+        className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-slate-800 bg-slate-900 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -172,43 +172,43 @@ export const RadarProfileModal: React.FC = () => {
             <div className="h-[340px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <RadarChart cx="50%" cy="50%" outerRadius="74%" data={chartData}>
-                  <PolarGrid stroke="#334155" />
+                  <PolarGrid stroke="var(--color-chart-grid)" />
                   <PolarAngleAxis
                     dataKey="axis"
-                    tick={{ fill: '#cbd5e1', fontSize: 12, fontWeight: 600 }}
+                    tick={{ fill: 'var(--color-slate-300)', fontSize: 12, fontWeight: 600 }}
                   />
                   <PolarRadiusAxis
                     angle={30}
                     domain={[0, 100]}
-                    tick={{ fill: '#64748b', fontSize: 10 }}
+                    tick={{ fill: 'var(--color-chart-tick)', fontSize: 10 }}
                     axisLine={false}
                   />
                   {/* Background: Target Job Minimum Required Stats (Translucent Gray) */}
                   <Radar
                     name={`${targetJobInfo?.node.label ?? '목표 직무'} 최소 요구 역량`}
                     dataKey="required"
-                    stroke="#94a3b8"
+                    stroke="var(--color-chart-reference)"
                     strokeWidth={2}
                     strokeDasharray="4 4"
-                    fill="#94a3b8"
+                    fill="var(--color-chart-reference)"
                     fillOpacity={0.22}
                   />
                   {/* Foreground: User Current Stats (Vivid Cyan) */}
                   <Radar
                     name="나의 현재 달성 역량"
                     dataKey="current"
-                    stroke="#22d3ee"
+                    stroke="var(--color-chart-current)"
                     strokeWidth={2.5}
-                    fill="#06b6d4"
+                    fill="var(--color-chart-current-fill)"
                     fillOpacity={0.42}
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#0f172a',
-                      borderColor: '#334155',
+                      backgroundColor: 'var(--color-slate-900)',
+                      borderColor: 'var(--color-slate-700)',
                       borderRadius: '0.75rem',
                       fontSize: '12px',
-                      color: '#f1f5f9',
+                      color: 'var(--color-slate-100)',
                     }}
                   />
                   <Legend

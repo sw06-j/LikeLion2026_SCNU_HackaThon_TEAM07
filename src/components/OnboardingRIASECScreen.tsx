@@ -136,7 +136,7 @@ export const OnboardingRIASECScreen: React.FC = () => {
         <div className="mx-auto mb-4 flex max-w-3xl justify-end">
           <AccountMenu />
         </div>
-        <div className="mx-auto max-w-3xl rounded-2xl border border-slate-800 bg-slate-900/95 p-6 sm:p-8 shadow-2xl">
+        <div className="mx-auto max-w-3xl rounded-3xl border border-slate-800 bg-slate-900/95 p-6 sm:p-8 shadow-2xl">
           <div className="flex items-center gap-3 border-b border-slate-800 pb-5">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/15">
               <Brain className="h-5 w-5 text-cyan-300" />
@@ -206,7 +206,7 @@ export const OnboardingRIASECScreen: React.FC = () => {
           <p className="text-sm text-slate-400">{instruction}</p>
         </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/95 p-6 sm:p-8 shadow-2xl">
+        <div className="rounded-3xl border border-slate-800 bg-slate-900/95 p-6 sm:p-8 shadow-2xl">
           <div className="mb-6">
             <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
               <span>{page + 1} / {pages.length} 페이지</span>

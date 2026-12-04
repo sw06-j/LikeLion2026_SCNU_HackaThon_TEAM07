@@ -1,6 +1,57 @@
 @import "tailwindcss";
 @import "@xyflow/react/dist/style.css";
 
+/*
+ * 디자인 토큰 (마스코트에서 추출). 다크 베이스는 유지하되 살짝 푸르고 따뜻하게.
+ * slate 스케일을 덮어써서 기존 bg-slate-950 / text-slate-* 클래스가 전부 새 톤을 따른다.
+ * 대비: 본문 slate-200(#DFE6F2)·보조 slate-400(#A3B1CC) 모두 카드(#111A2E) 위 4.5:1 이상.
+ */
+@theme {
+  --color-slate-50: #f7f9fc;
+  --color-slate-100: #eef2f8;
+  --color-slate-200: #dfe6f2;
+  --color-slate-300: #c7d2e6;
+  --color-slate-400: #a3b1cc;
+  --color-slate-500: #7d8db0;
+  --color-slate-600: #55658a;
+  --color-slate-700: #33426a;
+  --color-slate-800: #1d2a47;
+  --color-slate-900: #111a2e;
+  --color-slate-950: #0b1220;
+
+  --color-brand: #2f7de1;        /* 마스코트 외곽선 블루 — 주 강조 */
+  --color-brand-soft: #5b9cf0;
+  --color-peach: #ffc98b;        /* 따뜻한 포인트 */
+  --color-coral: #f59e9e;        /* 볼 */
+  --color-leaf: #c8f0a8;         /* 눈 */
+
+  /* 차트 전용 */
+  --color-chart-current: #22d3ee;
+  --color-chart-current-fill: #2f7de1;
+  --color-chart-reference: #a3b1cc;
+  --color-chart-grid: #1d2a47;
+  --color-chart-tick: #55658a;
+  --color-chart-above: #86efac;
+  --color-chart-near: #c7d2e6;
+  --color-chart-below: #fcd34d;
+  --color-chart-dot-stroke: #0b1220;
+
+  /* 트리 간선 */
+  --color-edge-idle: #33426a;
+  --color-edge-done: #2a6fb8;
+  --color-edge-path-skill: #22d3ee;
+  --color-edge-path-auto: #fbbf24;
+
+  /* 상태색: 의미 유지, 채도만 팔레트에 맞춤 */
+  --color-emerald-300: #8ee6b4;
+  --color-emerald-400: #5dd39a;
+  --color-amber-200: #fde3a7;
+  --color-amber-300: #fbcf6e;
+  --color-amber-400: #f7b843;
+
+  --radius-card: 1.5rem;
+}
+
 @layer base {
   html,
   body,
@@ -8,41 +59,41 @@
     height: 100%;
     margin: 0;
     padding: 0;
-    background-color: #020617;
-    color: #f1f5f9;
+    background-color: var(--color-slate-950);
+    color: var(--color-slate-100);
     font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
   }
 }
 
 /* React Flow Dark Theme Overrides */
 .react-flow__background {
-  background-color: #020617;
+  background-color: var(--color-slate-950);
 }
 
 .react-flow__controls {
-  background: #0f172a;
-  border: 1px solid #1e293b;
+  background: var(--color-slate-900);
+  border: 1px solid var(--color-slate-800);
   border-radius: 0.75rem;
   overflow: hidden;
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
 }
 
 .react-flow__controls-button {
-  background: #0f172a !important;
-  border-bottom: 1px solid #1e293b !important;
-  color: #94a3b8 !important;
-  fill: #94a3b8 !important;
+  background: var(--color-slate-900) !important;
+  border-bottom: 1px solid var(--color-slate-800) !important;
+  color: var(--color-slate-400) !important;
+  fill: var(--color-slate-400) !important;
 }
 
 .react-flow__controls-button:hover {
-  background: #1e293b !important;
-  color: #e2e8f0 !important;
-  fill: #e2e8f0 !important;
+  background: var(--color-slate-800) !important;
+  color: var(--color-slate-200) !important;
+  fill: var(--color-slate-200) !important;
 }
 
 .react-flow__minimap {
-  background-color: #0f172a !important;
-  border: 1px solid #1e293b;
+  background-color: var(--color-slate-900) !important;
+  border: 1px solid var(--color-slate-800);
   border-radius: 0.75rem;
 }
 
@@ -52,12 +103,12 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #020617;
+  background: var(--color-slate-950);
 }
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: var(--color-slate-700);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: var(--color-slate-600);
 }

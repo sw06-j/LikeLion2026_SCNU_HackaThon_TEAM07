@@ -159,7 +159,7 @@ export const CareerSelectScreen: React.FC = () => {
         )}
 
         {/* Main Card */}
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-6 sm:p-8 shadow-2xl space-y-6">
+        <div className="rounded-3xl border border-slate-800 bg-slate-900/90 p-6 sm:p-8 shadow-2xl space-y-6">
           <div className="text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-300 mb-3">
               <Sparkles className="w-3.5 h-3.5" /> 전 직군 범용 테크트리
@@ -189,7 +189,7 @@ export const CareerSelectScreen: React.FC = () => {
               <button
                 type="submit"
                 disabled={isGeneratingTree || !query.trim()}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 px-6 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-cyan-500/20 hover:brightness-110 disabled:opacity-40 transition cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-cyan-400 px-6 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-brand/25 hover:brightness-110 disabled:opacity-40 transition cursor-pointer"
               >
                 {isGeneratingTree ? (
                   <>

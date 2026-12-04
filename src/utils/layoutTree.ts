@@ -65,10 +65,10 @@ export function buildFlowElements(
     const targetActive = isNodeActive(targetNode);
 
     const strokeColor = targetActive
-      ? '#fbbf24' // amber-400 when target composite is unlocked
+      ? 'var(--color-edge-path-auto)' // 상위 노드 해금
       : sourceActive
-        ? '#22d3ee' // cyan-400 when source is completed
-        : '#334155'; // slate-700 inactive
+        ? 'var(--color-edge-path-skill)' // 하위 스킬 완료
+        : 'var(--color-edge-idle)'; // 비활성
 
     return {
       id: `${edge.source}->${edge.target}`,

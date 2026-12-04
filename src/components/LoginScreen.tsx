@@ -197,7 +197,7 @@ export const LoginScreen: React.FC = () => {
           <h1 className="text-2xl font-extrabold text-white">AI 시대 진로 테크트리</h1>
         </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/95 p-6 sm:p-8 shadow-2xl">
+        <div className="rounded-3xl border border-slate-800 bg-slate-900/95 p-6 sm:p-8 shadow-2xl">
           <div role="tablist" aria-label="로그인 또는 회원가입" className="mb-6 flex gap-1 rounded-xl bg-slate-950 p-1">
             <button
               type="button"
@@ -308,7 +308,7 @@ export const LoginScreen: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 px-5 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 transition cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-cyan-400 px-5 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-brand/25 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 transition cursor-pointer"
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

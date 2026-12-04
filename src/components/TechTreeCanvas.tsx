@@ -55,7 +55,7 @@ const TechTreeCanvasInner: React.FC = () => {
           variant={BackgroundVariant.Dots}
           gap={24}
           size={1.2}
-          color="#1e293b"
+          color="var(--color-slate-800)"
         />
         <Controls showInteractive={false} />
         <MiniMap
@@ -63,12 +63,12 @@ const TechTreeCanvasInner: React.FC = () => {
           zoomable
           nodeColor={(node) => {
             const tn = (node.data as { treeNode?: { type: string; checked?: boolean; unlocked?: boolean } })?.treeNode;
-            if (!tn) return '#334155';
-            if (tn.type === 'LEAF' && tn.checked) return '#22d3ee';
-            if (tn.type === 'COMPOSITE' && tn.unlocked) return '#fbbf24';
-            return '#334155';
+            if (!tn) return 'var(--color-edge-idle)';
+            if (tn.type === 'LEAF' && tn.checked) return 'var(--color-chart-current)';
+            if (tn.type === 'COMPOSITE' && tn.unlocked) return 'var(--color-edge-path-auto)';
+            return 'var(--color-edge-idle)';
           }}
-          maskColor="rgba(2, 6, 23, 0.72)"
+          maskColor="rgb(11 18 32 / 0.72)" /* slate-950 토큰 #0b1220 */
         />
       </ReactFlow>
 
@@ -79,11 +79,11 @@ const TechTreeCanvasInner: React.FC = () => {
           잠김/미완료
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_var(--color-chart-current)]" />
           체크된 기초 스킬
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_var(--color-edge-path-auto)]" />
           자동 해금된 상위/직업 노드
         </span>
       </div>
