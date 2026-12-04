@@ -17,6 +17,7 @@ import {
   findMatchingMockTree,
 } from '../data/mockTrees';
 import { generateCareerTreeWithGemini } from '../services/llmTreeGenerator';
+import { AccountMenu } from './AccountMenu';
 
 export const CareerSelectScreen: React.FC = () => {
   const diagnostic = useCareerStore((s) => s.diagnostic);
@@ -100,7 +101,7 @@ export const CareerSelectScreen: React.FC = () => {
     <div className="min-h-screen w-full bg-slate-950 text-slate-100 flex flex-col items-center justify-center px-4 py-10">
       <div className="w-full max-w-3xl space-y-6">
         {/* Top Row */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setScreen('ONBOARDING')}
@@ -121,6 +122,7 @@ export const CareerSelectScreen: React.FC = () => {
             <KeyRound className="w-3.5 h-3.5" />
             {geminiApiKey ? 'Gemini API 연동됨' : 'AI 동적 생성 설정 (선택)'}
           </button>
+          <AccountMenu />
         </div>
 
         {/* Collapsible Gemini API Key Box */}

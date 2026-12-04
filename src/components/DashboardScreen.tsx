@@ -19,6 +19,7 @@ import {
 import { TechTreeCanvas } from './TechTreeCanvas';
 import { NodeDetailPanel } from './NodeDetailPanel';
 import { RadarProfileModal } from './RadarProfileModal';
+import { AccountMenu } from './AccountMenu';
 
 export const DashboardScreen: React.FC = () => {
   const activeTree = useCareerStore((s) => s.activeTree);
@@ -131,6 +132,8 @@ export const DashboardScreen: React.FC = () => {
               </span>
             )}
           </button>
+
+          <AccountMenu />
         </div>
       </header>
 

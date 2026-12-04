@@ -41,6 +41,8 @@ interface CareerStoreState {
   setSelectedComparisonJobId: (jobId: string | null) => void;
   setGeminiApiKey: (key: string) => void;
   setGeneratingTree: (loading: boolean, error?: string | null) => void;
+  /** 로그아웃·계정 전환 시 진행 상태를 처음으로 (브라우저 설정인 API 키는 유지) */
+  resetSession: () => void;
 }
 
 const DEFAULT_BASE_STATS: Stats = {
@@ -57,7 +59,7 @@ const savedApiKey =
     ? window.localStorage.getItem('skilltree_gemini_api_key') ?? ''
     : '';
 
-export const useCareerStore = create<CareerStoreState>((set) => ({
+export const useCareerStore = create<CareerStoreState>((set, get) => ({
   currentScreen: 'ONBOARDING',
   isRadarModalOpen: false,
   diagnostic: null,
@@ -125,6 +127,11 @@ export const useCareerStore = create<CareerStoreState>((set) => ({
 
   setGeneratingTree: (loading, error = null) =>
     set({ isGeneratingTree: loading, generationError: error }),
+
+  resetSession: () => {
+    const { geminiApiKey } = get();
+    set({ ...useCareerStore.getInitialState(), geminiApiKey });
+  },
 }));
 
 export function getEffectiveBaseStats(diagnostic: DiagnosticResult | null): Stats {

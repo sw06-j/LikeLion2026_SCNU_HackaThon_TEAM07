@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Brain, CheckCircle2, Loader2, Sparkles } from 'lucide-react';
 import { useCareerStore } from '../store/useCareerStore';
+import { useAuthStore } from '../store/useAuthStore';
+import { AccountMenu } from './AccountMenu';
 
 interface RIASECOption {
   label: string;
@@ -48,6 +50,8 @@ export const OnboardingRIASECScreen: React.FC = () => {
         const response = await fetch('/api/riasec/questions', {
           headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         });
+        // 토큰 만료·무효 → 로그인 화면으로
+        if (response.status === 401) return useAuthStore.getState().expire();
         const data = await response.json();
         if (!response.ok) throw new Error(data.message ?? '설문지를 불러오지 못했습니다.');
         setQuestions(data.questions);
@@ -97,6 +101,7 @@ export const OnboardingRIASECScreen: React.FC = () => {
           })),
         }),
       });
+      if (response.status === 401) return useAuthStore.getState().expire();
       const data = await response.json();
       if (!response.ok) throw new Error(data.message ?? '설문 채점에 실패했습니다.');
       setResult(data);
@@ -128,6 +133,9 @@ export const OnboardingRIASECScreen: React.FC = () => {
   if (result) {
     return (
       <div className="min-h-screen w-full bg-slate-950 text-slate-100 px-4 py-10">
+        <div className="mx-auto mb-4 flex max-w-3xl justify-end">
+          <AccountMenu />
+        </div>
         <div className="mx-auto max-w-3xl rounded-2xl border border-slate-800 bg-slate-900/95 p-6 sm:p-8 shadow-2xl">
           <div className="flex items-center gap-3 border-b border-slate-800 pb-5">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/15">
@@ -188,6 +196,9 @@ export const OnboardingRIASECScreen: React.FC = () => {
   return (
     <div className="min-h-screen w-full bg-slate-950 text-slate-100 flex flex-col items-center justify-center px-4 py-10">
       <div className="w-full max-w-2xl">
+        <div className="mb-4 flex justify-end">
+          <AccountMenu />
+        </div>
         <div className="mb-7 text-center">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-1 text-xs font-semibold text-cyan-300">
             <Sparkles className="h-3.5 w-3.5" /> 진로희망설문 · RIASEC
