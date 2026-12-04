@@ -1,4 +1,4 @@
-import { CareerTree } from '../types/career';
+import { CareerTree, RiasecScores } from '../types/career';
 
 export const KOREAN_TEACHER_TREE: CareerTree = {
   id: 'korean-teacher',
@@ -826,6 +826,8 @@ export interface CareerPresetChip {
   category: 'education' | 'tech' | 'culinary' | 'public';
   summary: string;
   keywords: string[];
+  /** Holland RIASEC 표준 직무 흥미 프로파일 (0~100 수치 벡터) */
+  riasecProfile: RiasecScores;
 }
 
 export const CAREER_PRESET_CHIPS: CareerPresetChip[] = [
@@ -837,6 +839,7 @@ export const CAREER_PRESET_CHIPS: CareerPresetChip[] = [
     category: 'education',
     summary: '교과 분석력과 몰입감 있는 강의·첨삭 설계를 결합한 교육 전문가',
     keywords: ['국어', '강사', '교사', '교육', '문학', '학원'],
+    riasecProfile: { R: 20, I: 65, A: 80, S: 95, E: 60, C: 55 },
   },
   {
     id: 'korean-chef',
@@ -846,6 +849,7 @@ export const CAREER_PRESET_CHIPS: CareerPresetChip[] = [
     category: 'culinary',
     summary: '탄탄한 손기술·양념 원리와 주방 운영·메뉴 기획력을 갖춘 셰프',
     keywords: ['요리', '한식', '셰프', '조리', '식당', '음식'],
+    riasecProfile: { R: 95, I: 35, A: 80, S: 50, E: 70, C: 55 },
   },
   {
     id: 'civil-servant',
@@ -855,6 +859,7 @@ export const CAREER_PRESET_CHIPS: CareerPresetChip[] = [
     category: 'public',
     summary: '법령·행정 체계와 시민 소통, 안전한 AI 행정 실무 역량을 갖춘 공직자',
     keywords: ['공무원', '행정', '9급', '공직', '정책', '법'],
+    riasecProfile: { R: 35, I: 55, A: 25, S: 75, E: 50, C: 95 },
   },
   {
     id: 'web-developer',
@@ -864,6 +869,7 @@ export const CAREER_PRESET_CHIPS: CareerPresetChip[] = [
     category: 'tech',
     summary: '웹 기본기와 React·API 협업, AI 검증 역량을 갖춘 프로덕트 개발자',
     keywords: ['웹', '프론트엔드', '리액트', '웹개발자', 'frontend'],
+    riasecProfile: { R: 70, I: 90, A: 65, S: 45, E: 55, C: 65 },
   },
   {
     id: 'dev-explore',
@@ -873,6 +879,7 @@ export const CAREER_PRESET_CHIPS: CareerPresetChip[] = [
     category: 'tech',
     summary: '단일 목표 없이 보유 스킬 조합에 따라 도달 가능한 IT 직무를 동적 탐색',
     keywords: ['개발자', 'it', '프로그래밍', '탐색', '데이터', '백엔드', 'ai'],
+    riasecProfile: { R: 75, I: 95, A: 55, S: 45, E: 55, C: 70 },
   },
 ];
 
