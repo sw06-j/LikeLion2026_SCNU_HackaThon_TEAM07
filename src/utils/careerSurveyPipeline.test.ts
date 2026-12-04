@@ -1,98 +1,115 @@
 import { describe, expect, it } from 'vitest';
 import {
+  QUESTIONS_PER_PAGE,
   STANDARD_SURVEY_ITEMS,
   SurveyResponseMap,
-  normalizeLikert,
+  TOTAL_SURVEY_PAGES,
+  analyzeHollandCode,
+  calculateHollandJobMatch,
+  isAllSameResponse,
+  isSurveyComplete,
   runCareerSurveyPipeline,
-  scoreCareerMatchByRiasec,
 } from './careerSurveyPipeline';
-import { CAREER_PRESET_CHIPS } from '../data/mockTrees';
-import { RIASEC_KEYS, STAT_KEYS } from '../types/career';
+import { RIASEC_KEYS, RiasecKey } from '../types/career';
 
-function assertNumericOnly(obj: unknown): void {
-  if (typeof obj === 'number') {
-    expect(Number.isFinite(obj)).toBe(true);
-    return;
+function buildResponsesByType(
+  perTypeScore: Record<RiasecKey, 1 | 2 | 3 | 4 | 5>
+): SurveyResponseMap {
+  const map: SurveyResponseMap = {};
+  for (const item of STANDARD_SURVEY_ITEMS) {
+    map[item.code] = perTypeScore[item.type];
   }
-  expect(obj).not.toBeNull();
-  expect(typeof obj).toBe('object');
-  for (const val of Object.values(obj as Record<string, unknown>)) {
-    assertNumericOnly(val);
-  }
+  return map;
 }
 
-describe('Standard Career Survey Numeric-Only Pipeline', () => {
-  it('normalizes 5-point Likert scores and handles reverse scoring accurately', () => {
-    expect(normalizeLikert(1)).toBe(0);
-    expect(normalizeLikert(3)).toBe(50);
-    expect(normalizeLikert(5)).toBe(100);
+describe('Notion Spec 48-Item Holland RIASEC Pipeline (6 Numeric Values Output)', () => {
+  it('has 48 items alternating R->I->A->S->E->C across 8 pages of 6 items', () => {
+    expect(STANDARD_SURVEY_ITEMS).toHaveLength(48);
+    expect(QUESTIONS_PER_PAGE).toBe(6);
+    expect(TOTAL_SURVEY_PAGES).toBe(8);
 
-    expect(normalizeLikert(1, true)).toBe(100);
-    expect(normalizeLikert(3, true)).toBe(50);
-    expect(normalizeLikert(5, true)).toBe(0);
+    STANDARD_SURVEY_ITEMS.forEach((item, idx) => {
+      expect(item.displayOrder).toBe(idx + 1);
+      expect(item.type).toBe(RIASEC_KEYS[idx % 6]);
+    });
   });
 
-  it('outputs strictly numeric payload with zero strings or raw survey text', () => {
-    const responses: SurveyResponseMap = {};
-    for (const item of STANDARD_SURVEY_ITEMS) {
-      responses[item.id] = 4;
-    }
+  it('outputs strictly 6 numeric values (R, I, A, S, E, C) in range 8~40', () => {
+    const responses = buildResponsesByType({
+      R: 2,
+      I: 5,
+      A: 4,
+      S: 3,
+      E: 2,
+      C: 1,
+    });
+
+    expect(isSurveyComplete(responses)).toBe(true);
+    expect(isAllSameResponse(responses)).toBe(false);
 
     const payload = runCareerSurveyPipeline(responses);
-    assertNumericOnly(payload);
-    expect(Object.keys(payload).sort()).toEqual([
-      'aiDependencyScore',
-      'baseStats',
-      'riasec',
-    ]);
+
+    // 정확히 6개의 키만 존재하고 모두 유한한 숫자여야 함
+    expect(Object.keys(payload)).toEqual(['R', 'I', 'A', 'S', 'E', 'C']);
+    expect(Object.keys(payload)).toHaveLength(6);
 
     for (const key of RIASEC_KEYS) {
-      expect(payload.riasec[key]).toBeGreaterThanOrEqual(0);
-      expect(payload.riasec[key]).toBeLessThanOrEqual(100);
+      expect(typeof payload[key]).toBe('number');
+      expect(Number.isInteger(payload[key])).toBe(true);
+      expect(payload[key]).toBeGreaterThanOrEqual(8);
+      expect(payload[key]).toBeLessThanOrEqual(40);
     }
-    for (const key of STAT_KEYS) {
-      expect(payload.baseStats[key]).toBeGreaterThanOrEqual(8);
-      expect(payload.baseStats[key]).toBeLessThanOrEqual(45);
-    }
-    expect(payload.aiDependencyScore).toBeGreaterThanOrEqual(0);
-    expect(payload.aiDependencyScore).toBeLessThanOrEqual(100);
+
+    expect(payload).toEqual({ R: 16, I: 40, A: 32, S: 24, E: 16, C: 8 });
   });
 
-  it('distinguishes high AI dependency from proactive AI verification', () => {
-    const dependentPayload = runCareerSurveyPipeline({
-      'ai-dep-copy': 5,
-      'ai-lit-verify': 1,
+  it('breaks ties by 5-point count and formats exact ties with slash', () => {
+    // I와 A 모두 합계 24점이지만 I에 5점이 더 많도록 구성
+    const responses = buildResponsesByType({
+      R: 1,
+      I: 3,
+      A: 3,
+      S: 2,
+      E: 1,
+      C: 1,
     });
-    const proactivePayload = runCareerSurveyPipeline({
-      'ai-dep-copy': 1,
-      'ai-lit-verify': 5,
-    });
+    // I1=5, I2=1 (합 변화 0, 5점 1개 추가)
+    responses['I1'] = 5;
+    responses['I2'] = 1;
 
-    expect(dependentPayload.aiDependencyScore).toBe(100);
-    expect(proactivePayload.aiDependencyScore).toBe(0);
-    expect(proactivePayload.baseStats.aiLiteracy).toBeGreaterThan(
-      dependentPayload.baseStats.aiLiteracy
+    const scores = runCareerSurveyPipeline(responses);
+    expect(scores.I).toBe(24);
+    expect(scores.A).toBe(24);
+
+    const analysis = analyzeHollandCode(scores, responses);
+    expect(analysis.rankedTypes[0]).toBe('I');
+    expect(analysis.rankedTypes[1]).toBe('A');
+    expect(analysis.primaryDisplayCode).toBe('IA');
+
+    // 완전 동점(점수 동일 + 5점 개수 동일) 시 "/" 병기 확인
+    const exactTie = analyzeHollandCode(
+      { R: 10, I: 30, A: 30, S: 20, E: 10, C: 10 },
+      buildResponsesByType({ R: 1, I: 4, A: 4, S: 2, E: 1, C: 1 })
     );
+    expect(exactTie.primaryDisplayCode).toBe('I/A');
   });
 
-  it('ranks career presets accurately via pure numeric RIASEC cosine similarity', () => {
-    const techUser = runCareerSurveyPipeline({
-      'riasec-r': 4,
-      'riasec-i': 5,
-      'riasec-a': 3,
-      'riasec-s': 2,
-      'riasec-e': 2,
-      'riasec-c': 3,
-    });
+  it('detects flat profile (diff < 8), low interest (max <= 20), and all-same responses', () => {
+    const allTwos = buildResponsesByType({ R: 2, I: 2, A: 2, S: 2, E: 2, C: 2 });
+    expect(isAllSameResponse(allTwos)).toBe(true);
 
-    const ranked = [...CAREER_PRESET_CHIPS]
-      .map((c) => ({
-        id: c.id,
-        score: scoreCareerMatchByRiasec(techUser.riasec, c.riasecProfile),
-      }))
-      .sort((a, b) => b.score - a.score);
+    const scores = runCareerSurveyPipeline(allTwos);
+    const analysis = analyzeHollandCode(scores, allTwos);
+    expect(analysis.isFlatProfile).toBe(true);
+    expect(analysis.isLowInterest).toBe(true);
+  });
 
-    expect(['web-developer', 'dev-explore']).toContain(ranked[0].id);
-    expect(ranked[0].score).toBeGreaterThan(ranked[ranked.length - 1].score);
+  it('matches Notion weighted Holland job match formula: IAS vs IAC = 93%', () => {
+    // 사용자 코드 "IAS" (I: 34, A: 30, S: 27)
+    const userScores = { R: 15, I: 34, A: 30, S: 27, E: 18, C: 20 };
+    expect(calculateHollandJobMatch(userScores, 'IAC')).toBe(93);
+    expect(calculateHollandJobMatch(userScores, 'IAS')).toBe(100);
+    // 2자리 직업 코드 "IA" -> (3*3 + 2*2) / 14 = 93%
+    expect(calculateHollandJobMatch(userScores, 'IA')).toBe(93);
   });
 });

@@ -2300,6 +2300,8 @@ export interface CareerPresetChip {
   category: 'education' | 'tech' | 'culinary' | 'public';
   summary: string;
   keywords: string[];
+  /** Holland RIASEC 3자리 표준 직무 코드 (노션 직업 일치도 공식용) */
+  hollandCode: string;
   /** Holland RIASEC 표준 직무 흥미 프로파일 (0~100 수치 벡터) */
   riasecProfile: RiasecScores;
 }
@@ -2313,6 +2315,7 @@ export const CAREER_PRESET_CHIPS: CareerPresetChip[] = [
     category: 'education',
     summary: '교원/ToKL 자격·평가원 기출 분석과 현장 시강·문항 제작을 갖춘 교육 전문가',
     keywords: ['국어', '강사', '교사', '교육', '문학', '학원'],
+    hollandCode: 'SAI',
     riasecProfile: { R: 20, I: 65, A: 80, S: 95, E: 60, C: 55 },
   },
   {
@@ -2323,6 +2326,7 @@ export const CAREER_PRESET_CHIPS: CareerPresetChip[] = [
     category: 'culinary',
     summary: '한식조리기능사·현장 실무와 HACCP 위생·원가율 BOM 관리를 갖춘 셰프',
     keywords: ['요리', '한식', '셰프', '조리', '식당', '음식'],
+    hollandCode: 'RAE',
     riasecProfile: { R: 95, I: 35, A: 80, S: 50, E: 70, C: 55 },
   },
   {
@@ -2333,6 +2337,7 @@ export const CAREER_PRESET_CHIPS: CareerPresetChip[] = [
     category: 'public',
     summary: '국가직 필기 기출 돌파와 컴활/한능검 자격·공직가치 면접을 갖춘 공직자',
     keywords: ['공무원', '행정', '9급', '공직', '정책', '법'],
+    hollandCode: 'CSI',
     riasecProfile: { R: 35, I: 55, A: 25, S: 75, E: 50, C: 95 },
   },
   {
@@ -2343,6 +2348,7 @@ export const CAREER_PRESET_CHIPS: CareerPresetChip[] = [
     category: 'tech',
     summary: '웹 접근성·SPA 배포·정보처리기사와 PR 협업·테스트 검증을 갖춘 개발자',
     keywords: ['웹', '프론트엔드', '리액트', '웹개발자', 'frontend'],
+    hollandCode: 'IRC',
     riasecProfile: { R: 70, I: 90, A: 65, S: 45, E: 55, C: 65 },
   },
   {
@@ -2353,6 +2359,7 @@ export const CAREER_PRESET_CHIPS: CareerPresetChip[] = [
     category: 'tech',
     summary: 'SQLD·ADsP·리눅스마스터·배포 산출물 조합에 따라 도달 가능 IT 직무 탐색',
     keywords: ['개발자', 'it', '프로그래밍', '탐색', '데이터', '백엔드', 'ai'],
+    hollandCode: 'IRA',
     riasecProfile: { R: 75, I: 95, A: 55, S: 45, E: 55, C: 70 },
   },
 ];
