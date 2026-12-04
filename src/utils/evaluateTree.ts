@@ -5,6 +5,7 @@ import {
   StatKey,
   Stats,
   TreeNode,
+  UnlockedTitle,
 } from '../types/career';
 
 export const EMPTY_STATS: Stats = {
@@ -26,8 +27,9 @@ export function evaluateTree(tree: CareerTree): CareerTree {
     nodeMap.set(node.id, node);
   }
 
-  // Memoized satisfaction map for this evaluation pass
+  // Memoized maps for this evaluation pass
   const satisfied = new Map<string, boolean>();
+  const conditionsMetMap = new Map<string, boolean>();
   const visiting = new Set<string>();
 
   const isNodeSatisfied = (nodeId: string): boolean => {
@@ -54,19 +56,24 @@ export function evaluateTree(tree: CareerTree): CareerTree {
 
     const conditions = node.unlockConditions ?? [];
     // OR of ANDs: at least one AND-group must be non-empty and fully satisfied
-    const unlocked =
+    const conditionsMet =
       conditions.length > 0 &&
       conditions.some(
         (andGroup) =>
           andGroup.length > 0 && andGroup.every((depId) => isNodeSatisfied(depId))
       );
 
+    conditionsMetMap.set(nodeId, conditionsMet);
+
+    // If a composite node has its own mastery quiz, it unlocks only after conditionsMet AND quizPassed
+    const unlocked = conditionsMet && (node.quiz ? Boolean(node.quizPassed) : true);
+
     visiting.delete(nodeId);
     satisfied.set(nodeId, unlocked);
     return unlocked;
   };
 
-  // Evaluate in ascending tier order (Bottom-Up: tier 0 -> tier 1 -> tier 2 ...)
+  // Evaluate in ascending tier order (Bottom-Up: tier 0 -> tier 1 -> tier 2 -> tier 3...)
   const sortedIds = [...tree.nodes]
     .sort((a, b) => a.tier - b.tier)
     .map((n) => n.id);
@@ -82,9 +89,12 @@ export function evaluateTree(tree: CareerTree): CareerTree {
         checked: Boolean(node.checked),
       };
     }
+    const conditionsMet = Boolean(conditionsMetMap.get(node.id));
     return {
       ...node,
       unlocked: Boolean(satisfied.get(node.id)),
+      // Reset quizPassed if lower-tier conditions are no longer satisfied (cascading lock-off)
+      ...(node.quiz ? { quizPassed: conditionsMet ? Boolean(node.quizPassed) : false } : {}),
     };
   });
 
@@ -92,6 +102,112 @@ export function evaluateTree(tree: CareerTree): CareerTree {
     ...tree,
     nodes: nextNodes,
   };
+}
+
+/**
+ * Checks whether a COMPOSITE node's unlockConditions are currently satisfied
+ * (regardless of whether its optional mastery quiz has been passed yet).
+ */
+export function areCompositeConditionsMet(
+  node: TreeNode,
+  nodeMap: Map<string, TreeNode>
+): boolean {
+  if (node.type !== 'COMPOSITE') return false;
+  const conditions = node.unlockConditions ?? [];
+  return (
+    conditions.length > 0 &&
+    conditions.some(
+      (andGroup) =>
+        andGroup.length > 0 &&
+        andGroup.every((depId) => isNodeActive(nodeMap.get(depId)))
+    )
+  );
+}
+
+/**
+ * Pure function: Marks a COMPOSITE node's optional mastery quiz as passed
+ * ONLY if its unlockConditions are currently satisfied, then re-evaluates the DAG.
+ */
+export function passCompositeQuiz(
+  tree: CareerTree,
+  nodeId: string
+): CareerTree {
+  const nodeMap = new Map(tree.nodes.map((n) => [n.id, n]));
+  const target = nodeMap.get(nodeId);
+  if (
+    !target ||
+    target.type !== 'COMPOSITE' ||
+    !target.quiz ||
+    !areCompositeConditionsMet(target, nodeMap)
+  ) {
+    return tree;
+  }
+
+  const updatedTree: CareerTree = {
+    ...tree,
+    nodes: tree.nodes.map((node) =>
+      node.id === nodeId ? { ...node, quizPassed: true } : node
+    ),
+  };
+
+  return evaluateTree(updatedTree);
+}
+
+/**
+ * Returns the canonical global skill identifier for cross-career sharing.
+ */
+export function getNodeSkillKey(node: TreeNode): string {
+  return (node.skillCode ?? node.id).trim();
+}
+
+/**
+ * Hydrates any CareerTree with the user's globally unlocked skill IDs (cross-career transfer!),
+ * then runs Bottom-Up DAG evaluation so shared skills automatically light up across careers.
+ */
+export function hydrateTreeWithGlobalSkills(
+  tree: CareerTree,
+  unlockedSkillIds: Iterable<string>
+): CareerTree {
+  const skillSet = new Set(unlockedSkillIds);
+
+  const hydratedNodes: TreeNode[] = tree.nodes.map((node) => {
+    const key = getNodeSkillKey(node);
+    if (node.type === 'LEAF') {
+      return {
+        ...node,
+        checked: skillSet.has(key) || Boolean(node.checked),
+      };
+    }
+    if (node.quiz && skillSet.has(key)) {
+      return {
+        ...node,
+        quizPassed: true,
+      };
+    }
+    return { ...node };
+  });
+
+  return evaluateTree({
+    ...tree,
+    nodes: hydratedNodes,
+  });
+}
+
+/**
+ * Extracts all currently unlocked job/master titles from an evaluated CareerTree.
+ */
+export function extractUnlockedTitles(tree: CareerTree): UnlockedTitle[] {
+  return tree.nodes
+    .filter(
+      (n) =>
+        n.type === 'COMPOSITE' &&
+        Boolean(n.requiredMinStats) &&
+        Boolean(n.unlocked)
+    )
+    .map((n) => ({
+      id: getNodeSkillKey(n),
+      label: n.label,
+    }));
 }
 
 /**
@@ -353,31 +469,16 @@ export function validateCareerTree(
           );
         }
       }
+      // Strict Atomicity check: 1 LEAF = 1 single skill/cert/exam (forbid compound joiners like "+", " / ", " · ", " & ")
+      const normalizedLabel = node.label
+        .replace(/CI\/CD|TCP\/IP|UI\/UX|P&L|ES6\+|92점\+|90점\+|85점\+|90\+|6개월\+|10회\+|2급\+/g, '');
+      if (/\s[+/·&]\s|\//.test(normalizedLabel)) {
+        errors.push(
+          `리프 노드(${node.id}) 제목("${node.label}")에 2개 이상의 기술/자격이 결합되어 있습니다(원자성 위반). 각 기술을 별도의 단일 리프 노드로 분리하세요.`
+        );
+      }
       if (!node.quiz) {
         errors.push(`리프 노드(${node.id})에 검증 퀴즈(quiz)가 누락되었습니다.`);
-      } else {
-        const { question, options: opts, correctIndex, explanation } = node.quiz;
-        if (!question || question.trim().length < 8) {
-          errors.push(`리프 노드(${node.id})의 퀴즈 질문이 너무 짧습니다.`);
-        }
-        if (!Array.isArray(opts) || opts.length < 3) {
-          errors.push(
-            `리프 노드(${node.id})의 퀴즈 선택지는 최소 3개 이상이어야 합니다.`
-          );
-        }
-        if (
-          typeof correctIndex !== 'number' ||
-          !Array.isArray(opts) ||
-          correctIndex < 0 ||
-          correctIndex >= opts.length
-        ) {
-          errors.push(
-            `리프 노드(${node.id})의 퀴즈 correctIndex(${correctIndex})가 범위를 벗어났습니다.`
-          );
-        }
-        if (!explanation || explanation.trim().length < 6) {
-          errors.push(`리프 노드(${node.id})의 퀴즈 해설(explanation)이 누락되었습니다.`);
-        }
       }
       if (node.statsWeight) {
         for (const key of STAT_KEYS) {
@@ -388,6 +489,32 @@ export function validateCareerTree(
             );
           }
         }
+      }
+    }
+
+    // Validate quiz structure on ANY node (both LEAF and COMPOSITE) if present
+    if (options.strictQuality && node.quiz) {
+      const { question, options: opts, correctIndex, explanation } = node.quiz;
+      if (!question || question.trim().length < 8) {
+        errors.push(`노드(${node.id})의 퀴즈 질문이 너무 짧습니다.`);
+      }
+      if (!Array.isArray(opts) || opts.length < 3) {
+        errors.push(
+          `노드(${node.id})의 퀴즈 선택지는 최소 3개 이상이어야 합니다.`
+        );
+      }
+      if (
+        typeof correctIndex !== 'number' ||
+        !Array.isArray(opts) ||
+        correctIndex < 0 ||
+        correctIndex >= opts.length
+      ) {
+        errors.push(
+          `노드(${node.id})의 퀴즈 correctIndex(${correctIndex})가 범위를 벗어났습니다.`
+        );
+      }
+      if (!explanation || explanation.trim().length < 6) {
+        errors.push(`노드(${node.id})의 퀴즈 해설(explanation)이 누락되었습니다.`);
       }
     }
   }

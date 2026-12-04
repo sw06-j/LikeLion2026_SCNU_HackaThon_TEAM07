@@ -74,7 +74,7 @@ export const CareerSelectScreen: React.FC = () => {
       return;
     }
 
-    // 2. Otherwise use Gemini API Structured Output + Validator
+    // 2. Check Server DB shared tree cache (0 LLM tokens!)
     const resolvedMode: 'FIXED' | 'OPEN' =
       preferredMode === 'AUTO'
         ? trimmed.length <= 3 && !trimmed.includes('사') && !trimmed.includes('자')
@@ -84,12 +84,34 @@ export const CareerSelectScreen: React.FC = () => {
 
     setGeneratingTree(true, null);
     try {
+      const cacheRes = await fetch(
+        `/api/trees/search?q=${encodeURIComponent(trimmed)}&mode=${encodeURIComponent(preferredMode)}`
+      ).catch(() => null);
+      if (cacheRes && cacheRes.ok) {
+        const cached = await cacheRes.json();
+        if (cached?.found && cached?.tree) {
+          loadTree(cached.tree);
+          setGeneratingTree(false, null);
+          setScreen('DASHBOARD');
+          return;
+        }
+      }
+
+      // 3. Cache miss -> Generate via 3-Stage Gemini Grounding Harness & persist to Server DB
       const generated = await generateCareerTreeWithGemini(
         trimmed,
         resolvedMode,
         geminiApiKey,
         surveyNumericPayload
       );
+
+      // Save to shared server DB so future users load this career with 0 LLM tokens
+      await fetch('/api/trees', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: trimmed, tree: generated }),
+      }).catch(() => {});
+
       loadTree(generated);
       setGeneratingTree(false, null);
       setScreen('DASHBOARD');

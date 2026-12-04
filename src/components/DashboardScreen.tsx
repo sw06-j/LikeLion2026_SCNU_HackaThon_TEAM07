@@ -1,10 +1,10 @@
 import React, { useMemo } from 'react';
 import {
   ArrowLeft,
+  Award,
   Compass,
   Crown,
   Radar,
-  RotateCcw,
   Sparkles,
   Target,
 } from 'lucide-react';
@@ -23,9 +23,9 @@ import { RadarProfileModal } from './RadarProfileModal';
 export const DashboardScreen: React.FC = () => {
   const activeTree = useCareerStore((s) => s.activeTree);
   const surveyNumericPayload = useCareerStore((s) => s.surveyNumericPayload);
+  const unlockedTitles = useCareerStore((s) => s.unlockedTitles);
   const setScreen = useCareerStore((s) => s.setScreen);
   const setRadarModalOpen = useCareerStore((s) => s.setRadarModalOpen);
-  const resetTreeProgress = useCareerStore((s) => s.resetTreeProgress);
 
   const baseStats = getEffectiveBaseStats(surveyNumericPayload);
 
@@ -108,15 +108,15 @@ export const DashboardScreen: React.FC = () => {
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={resetTreeProgress}
-            title="체크 상태 초기화"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">초기화</span>
-          </button>
+          {unlockedTitles.length > 0 && (
+            <div
+              title={unlockedTitles.map((t) => t.label).join(', ')}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-200"
+            >
+              <Award className="w-3.5 h-3.5 text-amber-300" />
+              보유 칭호 {unlockedTitles.length}개
+            </div>
+          )}
 
           <button
             type="button"

@@ -26,13 +26,17 @@ import {
   STAT_KEYS,
   STAT_LABELS,
 } from '../types/career';
-import { isNodeActive } from '../utils/evaluateTree';
+import {
+  areCompositeConditionsMet,
+  isNodeActive,
+} from '../utils/evaluateTree';
 
 export const NodeDetailPanel: React.FC = () => {
   const activeTree = useCareerStore((s) => s.activeTree);
   const selectedNodeId = useCareerStore((s) => s.selectedNodeId);
   const selectNode = useCareerStore((s) => s.selectNode);
   const toggleLeaf = useCareerStore((s) => s.toggleLeaf);
+  const passCompositeQuiz = useCareerStore((s) => s.passCompositeQuiz);
   const setRadarModalOpen = useCareerStore((s) => s.setRadarModalOpen);
   const setSelectedComparisonJobId = useCareerStore(
     (s) => s.setSelectedComparisonJobId
@@ -74,16 +78,25 @@ export const NodeDetailPanel: React.FC = () => {
   }
 
   const isLeaf = selectedNode.type === 'LEAF';
-  const isJob = selectedNode.type === 'COMPOSITE' && selectedNode.tier >= 2;
+  const isJob =
+    selectedNode.type === 'COMPOSITE' && Boolean(selectedNode.requiredMinStats);
   const isChecked = isLeaf && Boolean(selectedNode.checked);
   const isUnlocked = !isLeaf && Boolean(selectedNode.unlocked);
   const hasQuiz = isLeaf && Boolean(selectedNode.quiz);
+  const compositeConditionsMet =
+    !isLeaf && areCompositeConditionsMet(selectedNode, nodeMap);
+  const isCompositeQuizReady =
+    !isLeaf && Boolean(selectedNode.quiz) && compositeConditionsMet && !isUnlocked;
 
   const handleSubmitQuiz = () => {
     if (!selectedNode.quiz || selectedOption === null) return;
     if (selectedOption === selectedNode.quiz.correctIndex) {
       setQuizResult('PASS');
-      toggleLeaf(selectedNode.id, true);
+      if (isLeaf) {
+        toggleLeaf(selectedNode.id, true);
+      } else {
+        passCompositeQuiz(selectedNode.id);
+      }
     } else {
       setQuizResult('FAIL');
     }
@@ -317,16 +330,119 @@ export const NodeDetailPanel: React.FC = () => {
           </div>
         )}
 
-        {/* COMPOSITE ONLY: Read-only notice + optional Radar CTA for job nodes */}
+        {/* COMPOSITE ONLY: Read-only notice + optional Composite Mastery Quiz Gate + Radar CTA */}
         {!isLeaf && (
           <div className="mt-4 space-y-2.5">
-            <div className="flex items-start gap-2 rounded-lg border border-slate-700/80 bg-slate-950/60 p-3 text-xs text-slate-400">
-              <ShieldAlert className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
-              <span>
-                상위 노드는 직접 체크할 수 없습니다. 아래 해금 조건 중 하나를
-                만족하면 자동으로 점등됩니다.
-              </span>
-            </div>
+            {isCompositeQuizReady ? (
+              !quizOpen ? (
+                <button
+                  type="button"
+                  onClick={() => setQuizOpen(true)}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 to-amber-400 px-4 py-3 text-sm font-extrabold text-slate-950 shadow-lg shadow-violet-500/25 hover:brightness-110 transition cursor-pointer"
+                >
+                  <HelpCircle className="w-4 h-4" />
+                  하위 조건 충족! 종합 승급 퀴즈 풀고 해금하기
+                </button>
+              ) : (
+                <div className="rounded-xl border border-violet-400/60 bg-slate-950/90 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-violet-300">
+                      <HelpCircle className="w-4 h-4" />
+                      상위 역량 종합 승급 퀴즈
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuizOpen(false);
+                        setSelectedOption(null);
+                        setQuizResult('IDLE');
+                      }}
+                      className="text-[11px] text-slate-400 hover:text-slate-200 cursor-pointer"
+                    >
+                      닫기
+                    </button>
+                  </div>
+
+                  <p className="text-xs font-semibold leading-relaxed text-slate-100">
+                    Q. {selectedNode.quiz!.question}
+                  </p>
+
+                  <div className="space-y-1.5">
+                    {selectedNode.quiz!.options.map((opt, idx) => {
+                      const isPicked = selectedOption === idx;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            setSelectedOption(idx);
+                            if (quizResult === 'FAIL') setQuizResult('IDLE');
+                          }}
+                          className={`flex w-full items-start gap-2 rounded-lg border px-3 py-2 text-left text-xs transition cursor-pointer ${
+                            isPicked
+                              ? 'border-violet-400 bg-violet-950/50 text-violet-100 font-semibold'
+                              : 'border-slate-800 bg-slate-900/90 text-slate-300 hover:border-slate-700'
+                          }`}
+                        >
+                          <span className="shrink-0 font-bold text-slate-400">
+                            {idx + 1}.
+                          </span>
+                          <span className="leading-snug">{opt}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {quizResult === 'FAIL' && (
+                    <div className="rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-200 space-y-1">
+                      <div className="flex items-center gap-1.5 font-bold text-rose-300">
+                        <XCircle className="w-4 h-4" />
+                        오답입니다! 핵심 원리를 확인하고 다시 도전하세요.
+                      </div>
+                      <p className="leading-relaxed opacity-90">
+                        {selectedNode.quiz!.explanation}
+                      </p>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={selectedOption === null}
+                    onClick={handleSubmitQuiz}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-violet-400 px-3 py-2 text-xs font-extrabold text-slate-950 hover:bg-violet-300 disabled:opacity-40 transition cursor-pointer"
+                  >
+                    {quizResult === 'FAIL' ? (
+                      <>
+                        <RotateCcw className="w-3.5 h-3.5" /> 다시 제출하기
+                      </>
+                    ) : (
+                      <>
+                        <Check className="w-3.5 h-3.5" /> 정답 확인 및 상위 해금
+                      </>
+                    )}
+                  </button>
+                </div>
+              )
+            ) : isUnlocked && selectedNode.quiz && quizResult === 'PASS' ? (
+              <div className="rounded-xl border border-amber-400/50 bg-amber-950/30 p-3 text-xs text-amber-100">
+                <div className="flex items-center gap-1.5 font-bold text-amber-300 mb-1">
+                  <Sparkles className="w-4 h-4" />
+                  종합 승급 퀴즈 통과! 상위 노드가 점등되었습니다.
+                </div>
+                <p className="leading-relaxed opacity-90">
+                  {selectedNode.quiz.explanation}
+                </p>
+              </div>
+            ) : (
+              <div className="flex items-start gap-2 rounded-lg border border-slate-700/80 bg-slate-950/60 p-3 text-xs text-slate-400">
+                <ShieldAlert className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
+                <span>
+                  {selectedNode.quiz
+                    ? '상위 노드는 직접 체크할 수 없습니다. 아래 하위 조건을 모두 충족하면 종합 승급 퀴즈가 열립니다.'
+                    : '상위 노드는 직접 체크할 수 없습니다. 아래 해금 조건 중 하나를 만족하면 자동으로 점등됩니다.'}
+                </span>
+              </div>
+            )}
 
             {selectedNode.requiredMinStats && (
               <button

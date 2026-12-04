@@ -1,11 +1,13 @@
 import dagre from 'dagre';
 import { Edge, MarkerType, Node } from '@xyflow/react';
 import { CareerTree, TreeNode } from '../types/career';
-import { isNodeActive } from './evaluateTree';
+import { areCompositeConditionsMet, isNodeActive } from './evaluateTree';
 
 export interface SkillNodeData extends Record<string, unknown> {
   treeNode: TreeNode;
   isSelected: boolean;
+  isCompositeQuizReady: boolean;
+  hasOutgoingEdge: boolean;
   onQuickToggleLeaf: (nodeId: string) => void;
 }
 
@@ -41,8 +43,16 @@ export function buildFlowElements(
 
   dagre.layout(dagreGraph);
 
+  const outgoingSources = new Set(tree.edges.map((e) => e.source));
+
   const flowNodes: Node<SkillNodeData>[] = tree.nodes.map((treeNode) => {
     const pos = dagreGraph.node(treeNode.id);
+    const isCompositeQuizReady =
+      treeNode.type === 'COMPOSITE' &&
+      Boolean(treeNode.quiz) &&
+      !treeNode.unlocked &&
+      areCompositeConditionsMet(treeNode, nodeMap);
+
     return {
       id: treeNode.id,
       type: 'skillNode',
@@ -53,6 +63,8 @@ export function buildFlowElements(
       data: {
         treeNode,
         isSelected: treeNode.id === selectedNodeId,
+        isCompositeQuizReady,
+        hasOutgoingEdge: outgoingSources.has(treeNode.id),
         onQuickToggleLeaf,
       },
     };

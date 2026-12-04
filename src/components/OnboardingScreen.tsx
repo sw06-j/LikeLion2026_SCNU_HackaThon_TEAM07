@@ -1,4 +1,13 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import {
+  PolarAngleAxis,
+  PolarGrid,
+  PolarRadiusAxis,
+  Radar,
+  RadarChart,
+  ResponsiveContainer,
+  Tooltip,
+} from 'recharts';
 import {
   AlertTriangle,
   ArrowRight,
@@ -103,9 +112,27 @@ export const OnboardingScreen: React.FC = () => {
     : 'MODERATE';
   const topCodes = payload ? getTopRiasecCodes(payload.riasec, 2) : [];
 
+  const baseStatsRadarData = useMemo(() => {
+    if (!payload) return [];
+    return STAT_KEYS.map((key) => ({
+      axis: STAT_LABELS[key],
+      value: payload.baseStats[key],
+      fullMark: 50,
+    }));
+  }, [payload]);
+
+  const riasecRadarData = useMemo(() => {
+    if (!payload) return [];
+    return RIASEC_KEYS.map((key) => ({
+      axis: RIASEC_LABELS[key],
+      value: payload.riasec[key],
+      fullMark: 100,
+    }));
+  }, [payload]);
+
   return (
     <div className="min-h-screen w-full bg-slate-950 text-slate-100 flex flex-col items-center justify-center px-4 py-10">
-      <div className="w-full max-w-2xl">
+      <div className={`w-full ${payload ? 'max-w-4xl' : 'max-w-2xl'} transition-all`}>
         {/* Brand Header */}
         <div className="mb-8 text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-1 text-xs font-semibold text-cyan-300 mb-3">
@@ -233,63 +260,134 @@ export const OnboardingScreen: React.FC = () => {
               </span>
             </div>
 
-            {/* Holland RIASEC 6-Axis Numeric Scores */}
-            <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
-                Holland RIASEC 표준 흥미 수치 (0 ~ 100)
-              </h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {RIASEC_KEYS.map((key) => (
-                  <div
-                    key={key}
-                    className="rounded-xl border border-slate-800 bg-slate-950/60 p-3"
-                  >
-                    <div className="flex items-center justify-between text-xs mb-1.5">
-                      <span className="text-slate-300 font-medium">
-                        {RIASEC_LABELS[key]}
-                      </span>
-                      <span className="font-bold text-amber-300">
-                        {payload.riasec[key]}
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                      <div
-                        className="h-full rounded-full bg-amber-400"
-                        style={{ width: `${payload.riasec[key]}%` }}
+            {/* 6-Axis Hexagon Radar Charts (Base Stats + Holland RIASEC) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Base Stats 6-Axis Radar */}
+              <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+                <div className="flex items-center justify-between mb-1">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-300">
+                    초기 6대 베이스 역량 (육각형 프로필)
+                  </h3>
+                  <span className="text-[11px] text-slate-400">0 ~ 50pt</span>
+                </div>
+                <div className="h-[250px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RadarChart
+                      cx="50%"
+                      cy="50%"
+                      outerRadius="70%"
+                      data={baseStatsRadarData}
+                    >
+                      <PolarGrid stroke="#334155" />
+                      <PolarAngleAxis
+                        dataKey="axis"
+                        tick={{ fill: '#cbd5e1', fontSize: 11, fontWeight: 600 }}
                       />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Base Stats Grid */}
-            <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
-                초기 6대 베이스 역량 수치 (8 ~ 45)
-              </h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {STAT_KEYS.map((key) => (
-                  <div
-                    key={key}
-                    className="rounded-xl border border-slate-800 bg-slate-950/60 p-3"
-                  >
-                    <div className="flex items-center justify-between text-xs mb-1.5">
-                      <span className="text-slate-300 font-medium">
+                      <PolarRadiusAxis
+                        angle={30}
+                        domain={[0, 50]}
+                        tick={{ fill: '#64748b', fontSize: 9 }}
+                        axisLine={false}
+                      />
+                      <Radar
+                        name="초기 베이스 역량"
+                        dataKey="value"
+                        stroke="#22d3ee"
+                        strokeWidth={2.5}
+                        fill="#06b6d4"
+                        fillOpacity={0.42}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#0f172a',
+                          borderColor: '#334155',
+                          borderRadius: '0.75rem',
+                          fontSize: '12px',
+                          color: '#f1f5f9',
+                        }}
+                      />
+                    </RadarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="mt-2 grid grid-cols-3 gap-1.5 text-[11px]">
+                  {STAT_KEYS.map((key) => (
+                    <div
+                      key={key}
+                      className="flex items-center justify-between rounded-lg bg-slate-900/90 px-2 py-1 border border-slate-800"
+                    >
+                      <span className="text-slate-400 truncate">
                         {STAT_LABELS[key]}
                       </span>
-                      <span className="font-bold text-cyan-300">
+                      <strong className="text-cyan-300 ml-1">
                         {payload.baseStats[key]}
-                      </span>
+                      </strong>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                      <div
-                        className="h-full rounded-full bg-cyan-400"
-                        style={{ width: `${(payload.baseStats[key] / 45) * 100}%` }}
+                  ))}
+                </div>
+              </div>
+
+              {/* Holland RIASEC 6-Axis Radar */}
+              <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+                <div className="flex items-center justify-between mb-1">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                    Holland RIASEC 표준 흥미 (육각형 프로필)
+                  </h3>
+                  <span className="text-[11px] text-slate-400">0 ~ 100pt</span>
+                </div>
+                <div className="h-[250px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RadarChart
+                      cx="50%"
+                      cy="50%"
+                      outerRadius="70%"
+                      data={riasecRadarData}
+                    >
+                      <PolarGrid stroke="#334155" />
+                      <PolarAngleAxis
+                        dataKey="axis"
+                        tick={{ fill: '#cbd5e1', fontSize: 11, fontWeight: 600 }}
                       />
+                      <PolarRadiusAxis
+                        angle={30}
+                        domain={[0, 100]}
+                        tick={{ fill: '#64748b', fontSize: 9 }}
+                        axisLine={false}
+                      />
+                      <Radar
+                        name="RIASEC 흥미"
+                        dataKey="value"
+                        stroke="#fbbf24"
+                        strokeWidth={2.5}
+                        fill="#f59e0b"
+                        fillOpacity={0.35}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#0f172a',
+                          borderColor: '#334155',
+                          borderRadius: '0.75rem',
+                          fontSize: '12px',
+                          color: '#f1f5f9',
+                        }}
+                      />
+                    </RadarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="mt-2 grid grid-cols-3 gap-1.5 text-[11px]">
+                  {RIASEC_KEYS.map((key) => (
+                    <div
+                      key={key}
+                      className="flex items-center justify-between rounded-lg bg-slate-900/90 px-2 py-1 border border-slate-800"
+                    >
+                      <span className="text-slate-400 truncate">
+                        {RIASEC_LABELS[key]}
+                      </span>
+                      <strong className="text-amber-300 ml-1">
+                        {payload.riasec[key]}
+                      </strong>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
 

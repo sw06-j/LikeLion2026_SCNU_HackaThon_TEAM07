@@ -4,13 +4,91 @@ import {
   CareerTree,
   ScreenId,
   Stats,
+  UnlockedTitle,
 } from '../types/career';
 import {
   EMPTY_STATS,
   evaluateTree,
+  extractUnlockedTitles,
+  getNodeSkillKey,
+  hydrateTreeWithGlobalSkills,
+  passCompositeQuiz,
   toggleLeafNode,
 } from '../utils/evaluateTree';
 import { WEB_DEV_TREE } from '../data/mockTrees';
+
+const SKILLS_STORAGE_KEY = 'skilltree_unlocked_skills';
+const TITLES_STORAGE_KEY = 'skilltree_unlocked_titles';
+const AUTH_TOKEN_KEY = 'skilltree_auth_token';
+
+function loadLocalStringArray(key: string): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function loadLocalTitles(): UnlockedTitle[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(TITLES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistProgress(
+  unlockedSkillIds: string[],
+  unlockedTitles: UnlockedTitle[]
+) {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(
+    SKILLS_STORAGE_KEY,
+    JSON.stringify(unlockedSkillIds)
+  );
+  window.localStorage.setItem(
+    TITLES_STORAGE_KEY,
+    JSON.stringify(unlockedTitles)
+  );
+
+  const token = window.localStorage.getItem(AUTH_TOKEN_KEY);
+  if (token) {
+    fetch('/api/progress', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ unlockedSkillIds, unlockedTitles }),
+    }).catch(() => {
+      // Offline / guest fallback already persisted locally
+    });
+  }
+}
+
+function mergeTitles(
+  existing: UnlockedTitle[],
+  newlyUnlocked: UnlockedTitle[]
+): UnlockedTitle[] {
+  const map = new Map<string, UnlockedTitle>();
+  for (const t of existing) {
+    map.set(t.id, t);
+  }
+  for (const t of newlyUnlocked) {
+    if (!map.has(t.id)) {
+      map.set(t.id, { ...t, unlockedAt: new Date().toISOString() });
+    }
+  }
+  return Array.from(map.values());
+}
 
 interface CareerStoreState {
   // Navigation
@@ -20,10 +98,14 @@ interface CareerStoreState {
   // Onboarding standard survey: numeric-only payload (no raw text/answers)
   surveyNumericPayload: CareerSurveyNumericPayload | null;
 
+  // Persistent Global User Progression (shared across all career trees!)
+  unlockedSkillIds: string[];
+  unlockedTitles: UnlockedTitle[];
+
   // Active Career Tree
   activeTree: CareerTree;
   selectedNodeId: string | null;
-  selectedComparisonJobId: string | null; // OPEN 모드에서 레이더 차트 비교 직무 오버라이드
+  selectedComparisonJobId: string | null;
 
   // Dynamic LLM generation state
   geminiApiKey: string;
@@ -37,7 +119,8 @@ interface CareerStoreState {
   loadTree: (tree: CareerTree) => void;
   selectNode: (nodeId: string | null) => void;
   toggleLeaf: (nodeId: string, nextChecked?: boolean) => void;
-  resetTreeProgress: () => void;
+  passCompositeQuiz: (nodeId: string) => void;
+  syncProgressFromServer: (token: string) => Promise<void>;
   setSelectedComparisonJobId: (jobId: string | null) => void;
   setGeminiApiKey: (key: string) => void;
   setGeneratingTree: (loading: boolean, error?: string | null) => void;
@@ -57,12 +140,18 @@ const savedApiKey =
     ? window.localStorage.getItem('skilltree_gemini_api_key') ?? ''
     : '';
 
-export const useCareerStore = create<CareerStoreState>((set) => ({
+const initialSkills = loadLocalStringArray(SKILLS_STORAGE_KEY);
+const initialTitles = loadLocalTitles();
+
+export const useCareerStore = create<CareerStoreState>((set, get) => ({
   currentScreen: 'ONBOARDING',
   isRadarModalOpen: false,
   surveyNumericPayload: null,
 
-  activeTree: evaluateTree(WEB_DEV_TREE),
+  unlockedSkillIds: initialSkills,
+  unlockedTitles: initialTitles,
+
+  activeTree: hydrateTreeWithGlobalSkills(WEB_DEV_TREE, initialSkills),
   selectedNodeId: null,
   selectedComparisonJobId: null,
 
@@ -77,15 +166,26 @@ export const useCareerStore = create<CareerStoreState>((set) => ({
   setSurveyNumericPayload: (payload) => set({ surveyNumericPayload: payload }),
 
   loadTree: (tree) => {
+    const { unlockedSkillIds, unlockedTitles } = get();
     const freshCopy: CareerTree = {
       ...tree,
       nodes: tree.nodes.map((n) => ({ ...n })),
       edges: tree.edges.map((e) => ({ ...e })),
     };
-    const evaluated = evaluateTree(freshCopy);
+    // Cross-career transfer: hydrate with user's globally unlocked skill codes!
+    const evaluated = hydrateTreeWithGlobalSkills(freshCopy, unlockedSkillIds);
+    const nextTitles = mergeTitles(
+      unlockedTitles,
+      extractUnlockedTitles(evaluated)
+    );
+    if (nextTitles.length !== unlockedTitles.length) {
+      persistProgress(unlockedSkillIds, nextTitles);
+    }
+
     const firstLeaf = evaluated.nodes.find((n) => n.type === 'LEAF');
     set({
       activeTree: evaluated,
+      unlockedTitles: nextTitles,
       selectedNodeId: firstLeaf?.id ?? evaluated.nodes[0]?.id ?? null,
       selectedComparisonJobId: null,
       generationError: null,
@@ -95,19 +195,102 @@ export const useCareerStore = create<CareerStoreState>((set) => ({
   selectNode: (nodeId) => set({ selectedNodeId: nodeId }),
 
   toggleLeaf: (nodeId, nextChecked) =>
-    set((state) => ({
-      activeTree: toggleLeafNode(state.activeTree, nodeId, nextChecked),
-    })),
-
-  resetTreeProgress: () =>
     set((state) => {
-      const resetNodes = state.activeTree.nodes.map((n) =>
-        n.type === 'LEAF' ? { ...n, checked: false } : { ...n, unlocked: false }
+      const nextTree = toggleLeafNode(state.activeTree, nodeId, nextChecked);
+      const target = nextTree.nodes.find((n) => n.id === nodeId);
+      const skillSet = new Set(state.unlockedSkillIds);
+
+      if (target && target.type === 'LEAF') {
+        const key = getNodeSkillKey(target);
+        if (target.checked) {
+          skillSet.add(key);
+        } else {
+          skillSet.delete(key);
+        }
+      }
+
+      // Also remove composite quiz keys if cascading lock-off reset them
+      for (const n of nextTree.nodes) {
+        if (n.type === 'COMPOSITE' && n.quiz && !n.quizPassed) {
+          skillSet.delete(getNodeSkillKey(n));
+        }
+      }
+
+      const nextSkills = Array.from(skillSet);
+      const nextTitles = mergeTitles(
+        state.unlockedTitles,
+        extractUnlockedTitles(nextTree)
       );
+      persistProgress(nextSkills, nextTitles);
+
       return {
-        activeTree: evaluateTree({ ...state.activeTree, nodes: resetNodes }),
+        activeTree: nextTree,
+        unlockedSkillIds: nextSkills,
+        unlockedTitles: nextTitles,
       };
     }),
+
+  passCompositeQuiz: (nodeId) =>
+    set((state) => {
+      const nextTree = passCompositeQuiz(state.activeTree, nodeId);
+      const target = nextTree.nodes.find((n) => n.id === nodeId);
+      const skillSet = new Set(state.unlockedSkillIds);
+      if (target && target.quizPassed) {
+        skillSet.add(getNodeSkillKey(target));
+      }
+      const nextSkills = Array.from(skillSet);
+      const nextTitles = mergeTitles(
+        state.unlockedTitles,
+        extractUnlockedTitles(nextTree)
+      );
+      persistProgress(nextSkills, nextTitles);
+
+      return {
+        activeTree: nextTree,
+        unlockedSkillIds: nextSkills,
+        unlockedTitles: nextTitles,
+      };
+    }),
+
+  syncProgressFromServer: async (token: string) => {
+    try {
+      const res = await fetch('/api/progress', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        unlockedSkillIds?: string[];
+        unlockedTitles?: UnlockedTitle[];
+      };
+
+      const state = get();
+      // Union of server progress + any guest progress unlocked before logging in
+      const mergedSkills = Array.from(
+        new Set([
+          ...(data.unlockedSkillIds ?? []),
+          ...state.unlockedSkillIds,
+        ])
+      );
+      const hydratedTree = hydrateTreeWithGlobalSkills(
+        evaluateTree(state.activeTree),
+        mergedSkills
+      );
+      const mergedTitles = mergeTitles(
+        mergeTitles(data.unlockedTitles ?? [], state.unlockedTitles),
+        extractUnlockedTitles(hydratedTree)
+      );
+
+      set({
+        unlockedSkillIds: mergedSkills,
+        unlockedTitles: mergedTitles,
+        activeTree: hydratedTree,
+      });
+
+      persistProgress(mergedSkills, mergedTitles);
+    } catch {
+      // Ignore network errors silently
+    }
+  },
 
   setSelectedComparisonJobId: (jobId) =>
     set({ selectedComparisonJobId: jobId }),

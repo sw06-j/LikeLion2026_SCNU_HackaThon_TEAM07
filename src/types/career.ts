@@ -50,10 +50,11 @@ export interface AIGuide {
 
 export interface TreeNode {
   id: string;
+  skillCode?: string; // 전직 시 직업 간 공유되는 전역 기술 고유번호 (예: SKILL-HTML, SKILL-JAVA)
   label: string;
   description: string;
   type: 'LEAF' | 'COMPOSITE';
-  tier: number; // 0: Leaf, 1: Mid, 2: Root(Job)
+  tier: number; // 0: Leaf, 1: Sub-tech, 2: Track, 3: Job, 4: Master/Architect
 
   // LEAF 전용
   checked?: boolean;
@@ -61,12 +62,15 @@ export interface TreeNode {
   verificationCriteria?: string; // YES/NO로 증명 가능한 객관적 달성 기준
   officialSource?: string; // 발급기관 / 공식 출처 (예: 한국산업인력공단 Q-Net, NCS 등)
   sourceUrl?: string; // 선택적 근거 URL (Grounding 출처 등)
-  quiz?: LeafQuiz; // 통과해야 해금되는 기초 검증 퀴즈
   statsWeight?: Partial<Stats>;
   aiGuide?: AIGuide;
 
+  // LEAF & COMPOSITE 공통 (필요한 상위 노드에도 종합 검증 퀴즈 탑재 가능)
+  quiz?: LeafQuiz;
+
   // COMPOSITE 전용
   unlocked?: boolean;
+  quizPassed?: boolean; // 상위 노드에 quiz가 있을 때 통과 여부
   unlockConditions?: string[][]; // OR of ANDs (노드 ID 배열)
   requiredMinStats?: Stats; // 최종 직업 노드일 경우 다각형 그래프의 회색 기준선
 }
@@ -115,6 +119,12 @@ export interface DiagnosticResult extends CareerSurveyNumericPayload {
   aiDependencyGrade: AIDependencyGrade;
   interests: string[]; // e.g., ['tech', 'education', 'culinary', 'public']
   summary: string;
+}
+
+export interface UnlockedTitle {
+  id: string;
+  label: string;
+  unlockedAt?: string;
 }
 
 export interface JobMatchInfo {
