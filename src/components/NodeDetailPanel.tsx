@@ -270,7 +270,7 @@ export const NodeDetailPanel: React.FC = () => {
                   className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/60 bg-cyan-500/15 px-4 py-2.5 text-xs font-bold text-cyan-200 hover:bg-cyan-500/25 transition cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  검증 완료됨 (클릭 시 해제 · 연쇄 소등)
+                  달성 완료 · 상태 변경
                 </button>
               </div>
             ) : hasQuiz ? (
@@ -281,7 +281,7 @@ export const NodeDetailPanel: React.FC = () => {
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 px-4 py-3 text-sm font-extrabold text-slate-950 shadow-lg shadow-cyan-500/20 hover:brightness-110 transition cursor-pointer"
                 >
                   <HelpCircle className="w-4 h-4" />
-                  실력 검증 퀴즈 풀고 완료하기
+                  역량 검증 퀴즈 풀기
                 </button>
               ) : (
                 <div className="rounded-xl border border-cyan-500/40 bg-slate-950/90 p-4 space-y-3">
@@ -392,7 +392,7 @@ export const NodeDetailPanel: React.FC = () => {
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 to-amber-400 px-4 py-3 text-sm font-extrabold text-slate-950 shadow-lg shadow-violet-500/25 hover:brightness-110 transition cursor-pointer"
                 >
                   <HelpCircle className="w-4 h-4" />
-                  하위 조건 충족! 종합 승급 퀴즈 풀고 해금하기
+                  승급 검증 시작하기
                 </button>
               ) : (
                 <div className="rounded-xl border border-violet-400/60 bg-slate-950/90 p-4 space-y-3">
@@ -489,8 +489,8 @@ export const NodeDetailPanel: React.FC = () => {
                 <ShieldAlert className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
                 <span>
                   {selectedNode.quiz
-                    ? '상위 노드는 직접 체크할 수 없습니다. 아래 하위 조건을 모두 충족하면 종합 승급 퀴즈가 열립니다.'
-                    : '상위 노드는 직접 체크할 수 없습니다. 아래 해금 조건 중 하나를 만족하면 자동으로 점등됩니다.'}
+                    ? '선행 역량 조건을 모두 충족하면 승급 검증 퀴즈가 열립니다.'
+                    : '선행 역량 조건이 충족되면 자동으로 열리는 상위 단계입니다.'}
                 </span>
               </div>
             )}
@@ -504,7 +504,7 @@ export const NodeDetailPanel: React.FC = () => {
                 }}
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-400/50 bg-amber-500/10 px-4 py-2.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/20 transition cursor-pointer"
               >
-                <Radar className="w-4 h-4" />이 직무 기준선과 내 역량 비교하기
+                <Radar className="w-4 h-4" />역량 나침반으로 비교하기
               </button>
             )}
           </div>
@@ -677,7 +677,7 @@ export const NodeDetailPanel: React.FC = () => {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                해금 조건 현황 (OR 중 1개 충족)
+                개방 조건 (아래 경로 중 1개 달성)
               </h3>
             </div>
 
@@ -708,14 +708,14 @@ export const NodeDetailPanel: React.FC = () => {
                   >
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs font-bold text-slate-200">
-                        조건 {branchLabel} (모두 충족 필요)
+                        경로 {branchLabel}
                       </span>
                       <span
                         className={`text-[11px] font-semibold ${
                           isBranchMet ? 'text-amber-300' : 'text-slate-400'
                         }`}
                       >
-                        {isBranchMet ? '충족됨' : '진행 중'}
+                        {isBranchMet ? '달성' : '진행 중'}
                       </span>
                     </div>
 

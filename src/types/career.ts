@@ -29,10 +29,10 @@ export const STAT_LABELS: Record<StatKey, string> = {
 export type LeafCategory = 'CERTIFICATION' | 'EXAM' | 'EXPERIENCE' | 'ARTIFACT';
 
 export const LEAF_CATEGORY_LABELS: Record<LeafCategory, string> = {
-  CERTIFICATION: '자격증',
-  EXAM: '공인시험',
-  EXPERIENCE: '실무경험',
-  ARTIFACT: '검증산출물',
+  CERTIFICATION: '공인자격',
+  EXAM: '필기·기출',
+  EXPERIENCE: '현장실무',
+  ARTIFACT: '실전과제',
 };
 
 export interface LeafQuiz {

@@ -3,7 +3,7 @@ import { CareerTree, RiasecScores } from '../types/career';
 export const KOREAN_TEACHER_TREE: CareerTree = {
   id: 'korean-teacher',
   mode: 'FIXED',
-  title: '국어강사 테크트리 (4단계 · 마스터 트랙)',
+  title: '국어 교육 · 강사 로드맵',
   nodes: [
     // Tier 0: Atomic LEAF Nodes
     {
@@ -369,7 +369,7 @@ export const KOREAN_TEACHER_TREE: CareerTree = {
 export const WEB_DEV_TREE: CareerTree = {
   id: 'web-developer',
   mode: 'FIXED',
-  title: '웹 개발자 테크트리',
+  title: '웹 프론트엔드 개발자 로드맵',
   nodes: [
     // Tier 0: LEAF
     {
@@ -674,7 +674,7 @@ export const WEB_DEV_TREE: CareerTree = {
 export const DEV_EXPLORE_TREE: CareerTree = {
   id: 'dev-explore',
   mode: 'OPEN',
-  title: 'IT / 개발 종합 테크트리 (5단계 · 전직 공유)',
+  title: 'IT · 소프트웨어 커리어 맵',
   nodes: [
     // ========================
     // Tier 0: Atomic LEAF Nodes (공유 고유번호 SKILL-* 부여)
@@ -1583,7 +1583,7 @@ export const DEV_EXPLORE_TREE: CareerTree = {
 export const KOREAN_CHEF_TREE: CareerTree = {
   id: 'korean-chef',
   mode: 'FIXED',
-  title: '한식 요리사 테크트리 (4단계 · 마스터 트랙)',
+  title: '한식 셰프 · 외식 로드맵',
   nodes: [
     // Tier 0: Atomic LEAF Nodes
     {
@@ -1933,7 +1933,7 @@ export const KOREAN_CHEF_TREE: CareerTree = {
 export const CIVIL_SERVANT_TREE: CareerTree = {
   id: 'civil-servant',
   mode: 'FIXED',
-  title: '9급 일반행정 공무원 테크트리 (4단계 · 승진 트랙)',
+  title: '일반행정 공직 로드맵',
   nodes: [
     // Tier 0: Atomic LEAF Nodes
     {
@@ -2353,8 +2353,8 @@ export const CAREER_PRESET_CHIPS: CareerPresetChip[] = [
   },
   {
     id: 'dev-explore',
-    label: '개발자 (탐색모드)',
-    tag: '#개발자(탐색모드)',
+    label: 'IT · 소프트웨어',
+    tag: '#IT·소프트웨어',
     mode: 'OPEN',
     category: 'tech',
     summary: 'SQLD·ADsP·리눅스마스터·배포 산출물 조합에 따라 도달 가능 IT 직무 탐색',

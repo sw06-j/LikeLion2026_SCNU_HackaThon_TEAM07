@@ -184,7 +184,7 @@ export const AuthWidget: React.FC = () => {
               className="inline-flex items-center gap-1 text-slate-300 hover:text-white transition cursor-pointer"
             >
               <Settings className="w-3.5 h-3.5" />
-              프로필 설정
+              내 프로필
             </button>
           </>
         ) : (
@@ -221,11 +221,11 @@ export const AuthWidget: React.FC = () => {
                 setConfirmRetakeSurvey(false);
                 setProfileOpen(true);
               }}
-              title="개인 프로필 설정"
+              title="내 프로필 · 항해 설정"
               className="inline-flex items-center gap-1 text-slate-300 hover:text-white transition cursor-pointer"
             >
               <Settings className="w-3.5 h-3.5" />
-              프로필
+              내 프로필
             </button>
           </>
         )}
@@ -248,7 +248,7 @@ export const AuthWidget: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Settings className="w-4 h-4 text-cyan-400" />
                 <h2 className="text-base font-extrabold text-white">
-                  개인 프로필 설정
+                  내 프로필 · 항해 설정
                 </h2>
               </div>
               <button
@@ -291,7 +291,7 @@ export const AuthWidget: React.FC = () => {
               <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-xs">
                 <div className="rounded-lg bg-slate-900 px-3 py-2 border border-slate-800">
                   <span className="text-slate-400 block text-[11px]">
-                    해금한 전역 스킬
+                    달성한 역량
                   </span>
                   <strong className="text-cyan-300 text-base">
                     {unlockedSkillIds.length}개
@@ -299,7 +299,7 @@ export const AuthWidget: React.FC = () => {
                 </div>
                 <div className="rounded-lg bg-slate-900 px-3 py-2 border border-slate-800">
                   <span className="text-slate-400 block text-[11px]">
-                    보유 전문 칭호
+                    획득 타이틀
                   </span>
                   <strong className="text-amber-300 text-base">
                     {unlockedTitles.length}개
@@ -326,12 +326,10 @@ export const AuthWidget: React.FC = () => {
             <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-3">
               <div>
                 <h3 className="text-xs font-bold text-slate-200">
-                  진로 전직 · 역량 자가진단 관리
+                  항로 변경 · 성향 진단 관리
                 </h3>
                 <p className="mt-1 text-[11px] text-slate-400 leading-relaxed">
-                  {surveyNumericPayload
-                    ? '현재 표준 진로 자가진단 프로필이 저장되어 있습니다.'
-                    : '아직 저장된 자가진단 프로필이 없습니다.'}
+                  달성한 역량과 타이틀은 모든 커리어 항로에서 그대로 이어집니다.
                 </p>
               </div>
 
@@ -346,7 +344,7 @@ export const AuthWidget: React.FC = () => {
                   className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-4 py-2.5 text-xs font-bold text-cyan-200 hover:bg-cyan-500/20 transition cursor-pointer"
                 >
                   <Compass className="w-3.5 h-3.5" />
-                  다른 진로 탐색 · 전직하기 (보유 스킬 자동 유지)
+                  다른 커리어 항로 탐색하기
                 </button>
               )}
 
@@ -357,7 +355,7 @@ export const AuthWidget: React.FC = () => {
                   className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-500/20 transition cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  역량 자가진단 다시하기
+                  성향 진단 다시하기
                 </button>
               ) : (
                 <div className="rounded-xl border border-rose-500/50 bg-rose-950/35 p-3.5 space-y-3">

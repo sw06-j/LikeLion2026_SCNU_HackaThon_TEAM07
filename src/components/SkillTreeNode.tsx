@@ -51,12 +51,12 @@ export const SkillTreeNode: React.FC<NodeProps> = ({ data }) => {
   const tierBadge = isLeaf
     ? treeNode.category
       ? LEAF_CATEGORY_LABELS[treeNode.category]
-      : '원자 스킬'
+      : '기초 역량'
     : isMaster
-      ? 'MASTER · 상위 아키텍트'
+      ? '마스터 타이틀'
       : isJob
-        ? 'JOB · 전문 직무'
-        : `TIER ${treeNode.tier} · 중간 해금`;
+        ? '목표 직무'
+        : '핵심 역량';
 
   return (
     <div
@@ -168,17 +168,17 @@ export const SkillTreeNode: React.FC<NodeProps> = ({ data }) => {
       <p className="mt-1.5 text-[11px] opacity-80 truncate">
         {isLeaf
           ? isChecked
-            ? `검증 완료 · ${treeNode.officialSource ?? 'AI 가이드 보기'}`
+            ? `달성 완료 · ${treeNode.officialSource ?? '가이드 보기'}`
             : requiresQuiz
-              ? `퀴즈 통과 필요 · ${treeNode.officialSource ?? '검증 기준 확인'}`
-              : treeNode.officialSource ?? '체크하여 역량 획득'
+              ? `검증 대기 · ${treeNode.officialSource ?? '상세 보기'}`
+              : treeNode.officialSource ?? '선택하여 상세 보기'
           : isUnlocked
-            ? '해금됨! 상위 단계 도달'
+            ? '항로 개방됨'
             : isCompositeQuizReady
-              ? '조건 충족 · 클릭하여 승급 퀴즈 풀기'
+              ? '승급 검증 가능'
               : treeNode.quiz
-                ? '하위 조건 + 종합 퀴즈 필요'
-                : '자동 해금 (직접 체크 불가)'}
+                ? '선행 역량 및 승급 검증 필요'
+                : '선행 역량 달성 시 개방'}
       </p>
     </div>
   );

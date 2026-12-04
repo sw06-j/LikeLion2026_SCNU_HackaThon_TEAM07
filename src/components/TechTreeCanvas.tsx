@@ -92,18 +92,18 @@ const TechTreeCanvasInner: React.FC = () => {
       </ReactFlow>
 
       {/* Bottom Legend Overlay */}
-      <div className="pointer-events-none absolute bottom-4 left-16 z-10 hidden sm:flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/90 px-3.5 py-2 text-xs text-slate-300 backdrop-blur">
+      <div className="pointer-events-none absolute bottom-4 left-16 z-10 hidden sm:flex items-center gap-3 rounded-xl border border-slate-800/80 bg-slate-900/90 px-3.5 py-2 text-xs text-slate-300 backdrop-blur">
         <span className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-slate-600" />
-          잠김/미검증
+          미달성
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]" />
-          퀴즈 통과·완료 리프
+          달성한 기초 역량
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]" />
-          자동 해금 상위/직업
+          개방된 상위 항로
         </span>
       </div>
     </div>

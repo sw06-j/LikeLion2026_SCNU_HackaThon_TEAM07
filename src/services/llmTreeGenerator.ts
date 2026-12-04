@@ -8,7 +8,7 @@ Return ONLY valid JSON (no prose outside the JSON object) matching this exact Ty
 {
   "id": "string (kebab-case unique id)",
   "mode": "FIXED" | "OPEN",
-  "title": "string (Korean title)",
+  "title": "string (clean Korean roadmap title like '디지털 마케터 로드맵' or '디자인 커리어 맵' — NEVER include parenthetical debug tags like '(OPEN 모드)' or '(4단계)')",
   "nodes": [
     {
       "id": "string (unique kebab-case)",
