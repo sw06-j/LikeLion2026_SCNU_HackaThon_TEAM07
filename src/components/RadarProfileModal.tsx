@@ -30,6 +30,12 @@ import {
   getJobMatchInfos,
   getLackingStats,
 } from '../utils/evaluateTree';
+import {
+  characterById,
+  characterComment,
+  strongestAndWeakest,
+} from '../characters/characters';
+import { CharacterAvatar } from './character/CharacterAvatar';
 
 export const RadarProfileModal: React.FC = () => {
   const isOpen = useCareerStore((s) => s.isRadarModalOpen);
@@ -42,6 +48,9 @@ export const RadarProfileModal: React.FC = () => {
   const setSelectedComparisonJobId = useCareerStore(
     (s) => s.setSelectedComparisonJobId
   );
+
+  const characterId = useCareerStore((s) => s.characterId);
+  const character = characterById(characterId);
 
   const baseStats = getEffectiveBaseStats(diagnostic);
 
@@ -95,6 +104,11 @@ export const RadarProfileModal: React.FC = () => {
       })),
     [currentStats, targetStats]
   );
+
+  const characterLine = useMemo(() => {
+    const { strongest, weakest } = strongestAndWeakest(currentStats, targetStats);
+    return characterComment(character, strongest, weakest);
+  }, [character, currentStats, targetStats]);
 
   if (!isOpen) return null;
 
@@ -298,6 +312,12 @@ export const RadarProfileModal: React.FC = () => {
                   ))}
                 </div>
               )}
+
+              {/* 선택한 학습 캐릭터 한 줄 (차트 영역 밖) */}
+              <p className="mt-3 flex items-center gap-2 border-t border-slate-800 pt-3 text-xs leading-snug text-slate-300">
+                <CharacterAvatar character={character} />
+                <span>{characterLine}</span>
+              </p>
             </div>
 
             {/* OPEN Mode: Top 3 Reachable Jobs */}

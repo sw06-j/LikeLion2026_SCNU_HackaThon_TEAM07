@@ -66,6 +66,8 @@
     padding: 0;
     background-color: var(--color-slate-950);
     color: var(--color-slate-100);
+    word-break: keep-all; /* 한국어는 어절 단위로 줄바꿈 */
+    overflow-wrap: anywhere; /* 긴 영문·아이디는 넘치지 않게 */
     font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
   }
 }

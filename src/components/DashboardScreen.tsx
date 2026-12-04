@@ -53,7 +53,7 @@ export const DashboardScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setScreen('CAREER_SELECT')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-peach/70 hover:bg-peach/10 hover:text-white transition cursor-pointer"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-peach/70 hover:bg-peach/10 hover:text-white transition cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             진로 변경
@@ -122,10 +122,11 @@ export const DashboardScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setRadarModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand to-cyan-400 px-4 py-2 text-xs sm:text-sm font-bold text-slate-950 shadow-lg shadow-brand/25 hover:brightness-110 transition cursor-pointer"
+            aria-label="내 역량 프로필"
+            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-r from-brand to-cyan-400 px-4 py-2 text-xs sm:text-sm font-bold text-slate-950 shadow-lg shadow-brand/25 hover:brightness-110 transition cursor-pointer"
           >
             <Radar className="w-4 h-4" />
-            내 역량 프로필
+            <span className="hidden sm:inline">내 역량 프로필</span>
             {topJob && (
               <span className="rounded-md bg-slate-950/20 px-1.5 py-0.5 text-[11px] font-extrabold">
                 {topJob.statAchievementRate}%

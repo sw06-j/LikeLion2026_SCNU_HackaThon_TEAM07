@@ -9,6 +9,8 @@ import {
   validateUsername,
 } from '../auth/validators';
 import { useAuthStore } from '../store/useAuthStore';
+import { AUTH_LINE, STATE_LINE } from '../data/mascotLines';
+import { Mascot, type MascotMood } from './Mascot';
 
 type Mode = 'login' | 'signup';
 type Field = 'username' | 'password' | 'confirm' | 'nickname';
@@ -100,6 +102,14 @@ export const LoginScreen: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
 
   const isSignup = mode === 'signup';
+
+  // 마스코트 한마디: 로그인 실패 > 세션 만료 > 탭 기본
+  const mascot: { mood: MascotMood; message: string } =
+    !isSignup && formError
+      ? { mood: 'thinking', message: AUTH_LINE.loginFailed }
+      : !isSignup && sessionExpired
+        ? { mood: 'worried', message: STATE_LINE.sessionExpired }
+        : { mood: 'default', message: isSignup ? AUTH_LINE.signup : AUTH_LINE.login };
 
   const switchMode = (next: Mode) => {
     setMode(next);
@@ -194,6 +204,7 @@ export const LoginScreen: React.FC = () => {
     <div className="min-h-screen w-full bg-slate-950 text-slate-100 flex flex-col items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-6 flex flex-col items-center gap-3 text-center" data-slot="auth-header">
+          <Mascot size="md" mood={mascot.mood} message={mascot.message} />
           <h1 className="text-2xl font-extrabold text-white">AI 시대 진로 테크트리</h1>
         </div>
 
@@ -231,11 +242,6 @@ export const LoginScreen: React.FC = () => {
             noValidate
             className="space-y-4"
           >
-            {sessionExpired && !formError && !isSignup && (
-              <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-                로그인이 만료되었습니다. 다시 로그인해 주세요.
-              </p>
-            )}
 
             <TextField
               id={`${uid}-username`}

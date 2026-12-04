@@ -18,6 +18,7 @@ import {
 } from '../data/mockTrees';
 import { generateCareerTreeWithGemini } from '../services/llmTreeGenerator';
 import { AccountMenu } from './AccountMenu';
+import { Mascot } from './Mascot';
 
 export const CareerSelectScreen: React.FC = () => {
   const diagnostic = useCareerStore((s) => s.diagnostic);
@@ -234,6 +235,7 @@ export const CareerSelectScreen: React.FC = () => {
           {/* Error Banner */}
           {generationError && (
             <div className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-950/30 p-3.5 text-xs text-rose-200">
+              <Mascot size="sm" mood="worried" outlined={false} />
               <AlertCircle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />
               <span>{generationError}</span>
             </div>

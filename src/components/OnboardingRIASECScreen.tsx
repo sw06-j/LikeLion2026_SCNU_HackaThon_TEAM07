@@ -3,6 +3,11 @@ import { ArrowRight, Brain, CheckCircle2, Loader2, Sparkles } from 'lucide-react
 import { useCareerStore } from '../store/useCareerStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { AccountMenu } from './AccountMenu';
+import { Mascot } from './Mascot';
+import { SCREEN_LINE, STATE_LINE, riasecResultLine } from '../data/mascotLines';
+import { characterById } from '../characters/characters';
+import { LearningCharacter } from './character/LearningCharacter';
+import { CharacterPickerModal } from './character/CharacterPickerModal';
 
 interface RIASECOption {
   label: string;
@@ -40,6 +45,8 @@ export const OnboardingRIASECScreen: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const character = characterById(useCareerStore((state) => state.characterId));
 
   useEffect(() => {
     const load = async () => {
@@ -114,8 +121,8 @@ export const OnboardingRIASECScreen: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center" role="status" aria-live="polite">
+        <Mascot size="sm" message={STATE_LINE.loading} bubble="side" />
       </div>
     );
   }
@@ -123,7 +130,8 @@ export const OnboardingRIASECScreen: React.FC = () => {
   if (error && questions.length === 0) {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center px-4">
-        <div className="max-w-md rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-center">
+        <div className="flex max-w-md flex-col items-center gap-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-center">
+          <Mascot size="sm" mood="worried" message={STATE_LINE.error} />
           <p className="text-sm text-rose-200">{error}</p>
         </div>
       </div>
@@ -131,13 +139,14 @@ export const OnboardingRIASECScreen: React.FC = () => {
   }
 
   if (result) {
+    const resultLine = riasecResultLine(result.hollandCode, result.warning);
     return (
       <div className="min-h-screen w-full bg-slate-950 text-slate-100 px-4 py-10">
         <div className="mx-auto mb-4 flex max-w-3xl justify-end">
           <AccountMenu />
         </div>
         <div className="mx-auto max-w-3xl rounded-3xl border border-slate-800 bg-slate-900/95 p-6 sm:p-8 shadow-2xl">
-          <div className="flex items-center gap-3 border-b border-slate-800 pb-5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-4 border-b border-slate-800 pb-5">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/15">
               <Brain className="h-5 w-5 text-cyan-300" />
             </div>
@@ -145,6 +154,7 @@ export const OnboardingRIASECScreen: React.FC = () => {
               <p className="text-xs font-semibold text-cyan-300">RIASEC 홀랜드 코드</p>
               <h1 className="text-3xl font-extrabold text-white">{result.hollandCode}</h1>
             </div>
+            <Mascot size="md" mood={resultLine.mood} message={resultLine.message} bubble="side" className="w-full sm:ml-auto sm:w-auto" />
           </div>
 
           {result.warning && (
@@ -181,6 +191,26 @@ export const OnboardingRIASECScreen: React.FC = () => {
 
           <p className="mt-6 text-xs leading-relaxed text-slate-500">{result.source}</p>
 
+          <div className="mt-6 rounded-2xl border border-slate-800 bg-slate-950/60 p-3">
+            <div className="mb-2 flex items-center justify-between px-1">
+              <h2 className="text-xs font-bold text-slate-300">함께할 학습 캐릭터</h2>
+              <button
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                className="rounded-lg border border-slate-700 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-peach/70 hover:bg-peach/10 transition cursor-pointer"
+              >
+                바꾸기
+              </button>
+            </div>
+            <LearningCharacter
+              character={character}
+              size="sm"
+              onClick={() => setPickerOpen(true)}
+              ariaLabel={`학습 캐릭터 ${character.name} · ${character.subtitle} (눌러서 바꾸기)`}
+            />
+          </div>
+          <CharacterPickerModal open={pickerOpen} onClose={() => setPickerOpen(false)} />
+
           <button
             type="button"
             onClick={() => setScreen('CAREER_SELECT')}
@@ -199,7 +229,10 @@ export const OnboardingRIASECScreen: React.FC = () => {
         <div className="mb-4 flex justify-end">
           <AccountMenu />
         </div>
-        <div className="mb-7 text-center">
+        <div className="mb-7 flex flex-col items-center text-center">
+          {page === 0 && (
+            <Mascot size="md" message={SCREEN_LINE.riasecIntro(questions.length)} className="mb-4" />
+          )}
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-1 text-xs font-semibold text-cyan-300">
             <Sparkles className="h-3.5 w-3.5" /> 진로희망설문 · RIASEC
           </div>
@@ -209,7 +242,10 @@ export const OnboardingRIASECScreen: React.FC = () => {
         <div className="rounded-3xl border border-slate-800 bg-slate-900/95 p-6 sm:p-8 shadow-2xl">
           <div className="mb-6">
             <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
-              <span>{page + 1} / {pages.length} 페이지</span>
+              <span className="inline-flex items-center gap-2">
+                {page > 0 && <Mascot size="sm" outlined={false} />}
+                {page + 1} / {pages.length} 페이지
+              </span>
               <span>{Object.keys(answers).length} / 48 응답</span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-slate-800">
