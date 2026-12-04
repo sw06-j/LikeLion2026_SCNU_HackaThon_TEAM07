@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import {
-  ArrowLeft,
   Award,
   Compass,
   Crown,
@@ -24,7 +23,6 @@ export const DashboardScreen: React.FC = () => {
   const activeTree = useCareerStore((s) => s.activeTree);
   const surveyNumericPayload = useCareerStore((s) => s.surveyNumericPayload);
   const unlockedTitles = useCareerStore((s) => s.unlockedTitles);
-  const setScreen = useCareerStore((s) => s.setScreen);
   const setRadarModalOpen = useCareerStore((s) => s.setRadarModalOpen);
 
   const baseStats = getEffectiveBaseStats(surveyNumericPayload);
@@ -49,15 +47,6 @@ export const DashboardScreen: React.FC = () => {
       {/* Top Navigation Bar */}
       <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-800 bg-slate-900/90 px-4 sm:px-6 backdrop-blur">
         <div className="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={() => setScreen('CAREER_SELECT')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            진로 변경
-          </button>
-
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="truncate text-base sm:text-lg font-extrabold text-slate-100">

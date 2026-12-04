@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Award,
   CheckCircle2,
+  Compass,
   Loader2,
   LogIn,
   LogOut,
@@ -39,6 +40,8 @@ export const AuthWidget: React.FC = () => {
   const unlockedSkillIds = useCareerStore((s) => s.unlockedSkillIds);
   const unlockedTitles = useCareerStore((s) => s.unlockedTitles);
   const surveyNumericPayload = useCareerStore((s) => s.surveyNumericPayload);
+  const currentScreen = useCareerStore((s) => s.currentScreen);
+  const setScreen = useCareerStore((s) => s.setScreen);
   const restartSurvey = useCareerStore((s) => s.restartSurvey);
 
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -319,11 +322,11 @@ export const AuthWidget: React.FC = () => {
               )}
             </div>
 
-            {/* Retake Self-Diagnosis Section with Explicit Warning */}
+            {/* Career Switch (전직) & Retake Self-Diagnosis Section */}
             <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-3">
               <div>
                 <h3 className="text-xs font-bold text-slate-200">
-                  역량 · 진로 흥미 자가진단 관리
+                  진로 전직 · 역량 자가진단 관리
                 </h3>
                 <p className="mt-1 text-[11px] text-slate-400 leading-relaxed">
                   {surveyNumericPayload
@@ -331,6 +334,21 @@ export const AuthWidget: React.FC = () => {
                     : '아직 저장된 자가진단 프로필이 없습니다.'}
                 </p>
               </div>
+
+              {currentScreen === 'DASHBOARD' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    setConfirmRetakeSurvey(false);
+                    setScreen('CAREER_SELECT');
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-4 py-2.5 text-xs font-bold text-cyan-200 hover:bg-cyan-500/20 transition cursor-pointer"
+                >
+                  <Compass className="w-3.5 h-3.5" />
+                  다른 진로 탐색 · 전직하기 (보유 스킬 자동 유지)
+                </button>
+              )}
 
               {!confirmRetakeSurvey ? (
                 <button
