@@ -24,7 +24,7 @@ export function CareerScreen() {
     const route = resolveCareer(text, DATA.jobs);
     if (route.kind === 'FIXED' || route.kind === 'OPEN') return choose(route.jobId);
     if (route.kind === 'SUGGEST') return setSuggest(route.jobIds);
-    setNotice(
+    if (route.kind === 'RECOMMEND') setNotice(
       route.reason === 'UNDECIDED'
         ? '괜찮아요. 진단 결과로 고른 추천부터 살펴봐요.'
         : route.reason === 'EMPTY'

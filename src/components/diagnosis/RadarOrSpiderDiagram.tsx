@@ -145,7 +145,7 @@ export function RadarOrSpiderDiagram({
             )}
             activeDot={false}
           />
-          <Tooltip cursor={false} isAnimationActive={false} content={(p) => <RadarTooltip {...(p as TooltipLike)} axes={axes} refLabel={reference.label} curLabel={current.label} />} />
+          <Tooltip cursor={false} isAnimationActive={false} content={(p) => <RadarTooltip {...(p as unknown as TooltipLike)} axes={axes} refLabel={reference.label} curLabel={current.label} />} />
         </RadarChart>
       )}
     </div>
