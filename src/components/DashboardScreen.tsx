@@ -23,12 +23,12 @@ import { AccountMenu } from './AccountMenu';
 
 export const DashboardScreen: React.FC = () => {
   const activeTree = useCareerStore((s) => s.activeTree);
-  const diagnostic = useCareerStore((s) => s.diagnostic);
+  const surveyNumericPayload = useCareerStore((s) => s.surveyNumericPayload);
   const setScreen = useCareerStore((s) => s.setScreen);
   const setRadarModalOpen = useCareerStore((s) => s.setRadarModalOpen);
   const resetTreeProgress = useCareerStore((s) => s.resetTreeProgress);
 
-  const baseStats = getEffectiveBaseStats(diagnostic);
+  const baseStats = getEffectiveBaseStats(surveyNumericPayload);
 
   const { leafCount, checkedLeafCount, unlockedJobCount, topJob } =
     useMemo(() => {

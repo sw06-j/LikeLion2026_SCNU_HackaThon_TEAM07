@@ -17,11 +17,12 @@ import {
   findMatchingMockTree,
 } from '../data/mockTrees';
 import { generateCareerTreeWithGemini } from '../services/llmTreeGenerator';
+import { calculateHollandJobMatch } from '../utils/careerSurveyPipeline';
 import { AccountMenu } from './AccountMenu';
 import { Mascot } from './Mascot';
 
 export const CareerSelectScreen: React.FC = () => {
-  const diagnostic = useCareerStore((s) => s.diagnostic);
+  const surveyNumericPayload = useCareerStore((s) => s.surveyNumericPayload);
   const loadTree = useCareerStore((s) => s.loadTree);
   const setScreen = useCareerStore((s) => s.setScreen);
   const geminiApiKey = useCareerStore((s) => s.geminiApiKey);
@@ -38,16 +39,21 @@ export const CareerSelectScreen: React.FC = () => {
   const [showApiKeyBox, setShowApiKeyBox] = useState(false);
   const [apiKeyDraft, setApiKeyDraft] = useState(geminiApiKey);
 
-  // Recommend 3 careers tailored to diagnostic interests
+  // 표준 Holland RIASEC 6개 수치 기반 직업 일치도 공식으로 추천 직무 3가지 산출
   const recommendedCards = useMemo(() => {
-    const interests = diagnostic?.interests ?? [];
-    const sorted = [...CAREER_PRESET_CHIPS].sort((a, b) => {
-      const aMatch = interests.includes(a.category) ? 1 : 0;
-      const bMatch = interests.includes(b.category) ? 1 : 0;
-      return bMatch - aMatch;
-    });
-    return sorted.slice(0, 3);
-  }, [diagnostic]);
+    const scored = CAREER_PRESET_CHIPS.map((chip) => ({
+      ...chip,
+      matchScore: surveyNumericPayload
+        ? calculateHollandJobMatch(surveyNumericPayload, chip.hollandCode)
+        : null,
+    }));
+
+    if (surveyNumericPayload) {
+      scored.sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0));
+    }
+
+    return scored.slice(0, 3);
+  }, [surveyNumericPayload]);
 
   const handleOpenPreset = (treeId: string) => {
     const tree = MOCK_TREES[treeId];
@@ -82,7 +88,8 @@ export const CareerSelectScreen: React.FC = () => {
       const generated = await generateCareerTreeWithGemini(
         trimmed,
         resolvedMode,
-        geminiApiKey
+        geminiApiKey,
+        surveyNumericPayload
       );
       loadTree(generated);
       setGeneratingTree(false, null);
@@ -293,6 +300,7 @@ export const CareerSelectScreen: React.FC = () => {
                       <div className="flex items-center justify-between mb-2">
                         <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
                           추천 #{idx + 1}
+                          {card.matchScore !== null ? ` · 일치도 ${card.matchScore}%` : ''}
                         </span>
                         <span className="text-[10px] font-semibold text-slate-400">
                           {card.mode === 'OPEN' ? '탐색 모드' : '목표 지정'}

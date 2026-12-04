@@ -41,7 +41,7 @@ export const RadarProfileModal: React.FC = () => {
   const isOpen = useCareerStore((s) => s.isRadarModalOpen);
   const setOpen = useCareerStore((s) => s.setRadarModalOpen);
   const activeTree = useCareerStore((s) => s.activeTree);
-  const diagnostic = useCareerStore((s) => s.diagnostic);
+  const surveyNumericPayload = useCareerStore((s) => s.surveyNumericPayload);
   const selectedComparisonJobId = useCareerStore(
     (s) => s.selectedComparisonJobId
   );
@@ -52,7 +52,7 @@ export const RadarProfileModal: React.FC = () => {
   const characterId = useCareerStore((s) => s.characterId);
   const character = characterById(characterId);
 
-  const baseStats = getEffectiveBaseStats(diagnostic);
+  const baseStats = getEffectiveBaseStats(surveyNumericPayload);
 
   const currentStats = useMemo(
     () => calculateCurrentStats(activeTree, baseStats),

@@ -8,6 +8,7 @@ import { SCREEN_LINE, STATE_LINE, riasecResultLine } from '../data/mascotLines';
 import { characterById } from '../characters/characters';
 import { LearningCharacter } from './character/LearningCharacter';
 import { CharacterPickerModal } from './character/CharacterPickerModal';
+import { riasecScoresFromAnswers } from '../utils/riasecScores';
 
 interface RIASECOption {
   label: string;
@@ -36,6 +37,7 @@ const getToken = () => localStorage.getItem('token') ?? '';
 
 export const OnboardingRIASECScreen: React.FC = () => {
   const setScreen = useCareerStore((state) => state.setScreen);
+  const setSurveyNumericPayload = useCareerStore((state) => state.setSurveyNumericPayload);
   const [questions, setQuestions] = useState<RIASECQuestion[]>([]);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [page, setPage] = useState(0);
@@ -112,6 +114,8 @@ export const OnboardingRIASECScreen: React.FC = () => {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message ?? '설문 채점에 실패했습니다.');
       setResult(data);
+      // 6개 유형 점수(8~40)를 대시보드 기본 스탯·추천 일치도에 연결
+      setSurveyNumericPayload(riasecScoresFromAnswers(questions, answers));
     } catch (err) {
       setError(err instanceof Error ? err.message : '설문 채점에 실패했습니다.');
     } finally {

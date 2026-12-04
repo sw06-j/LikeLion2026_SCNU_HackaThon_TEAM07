@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import {
+  CareerSurveyNumericPayload,
   CareerTree,
-  DiagnosticResult,
   ScreenId,
   Stats,
 } from '../types/career';
@@ -10,6 +10,7 @@ import {
   evaluateTree,
   toggleLeafNode,
 } from '../utils/evaluateTree';
+import { deriveBaseStatsFromRiasec } from '../utils/careerSurveyPipeline';
 import { WEB_DEV_TREE } from '../data/mockTrees';
 import { CHARACTER_STORAGE_KEY, sanitizeCharacterId } from '../characters/characters';
 
@@ -18,8 +19,8 @@ interface CareerStoreState {
   currentScreen: ScreenId;
   isRadarModalOpen: boolean;
 
-  // Onboarding diagnostic
-  diagnostic: DiagnosticResult | null;
+  // Onboarding standard survey: numeric-only payload (no raw text/answers)
+  surveyNumericPayload: CareerSurveyNumericPayload | null;
 
   // Active Career Tree
   activeTree: CareerTree;
@@ -37,7 +38,7 @@ interface CareerStoreState {
   // Actions
   setScreen: (screen: ScreenId) => void;
   setRadarModalOpen: (open: boolean) => void;
-  setDiagnostic: (result: DiagnosticResult) => void;
+  setSurveyNumericPayload: (payload: CareerSurveyNumericPayload) => void;
   loadTree: (tree: CareerTree) => void;
   selectNode: (nodeId: string | null) => void;
   toggleLeaf: (nodeId: string, nextChecked?: boolean) => void;
@@ -77,7 +78,7 @@ const savedCharacterId = (() => {
 export const useCareerStore = create<CareerStoreState>((set, get) => ({
   currentScreen: 'ONBOARDING',
   isRadarModalOpen: false,
-  diagnostic: null,
+  surveyNumericPayload: null,
 
   activeTree: evaluateTree(WEB_DEV_TREE),
   selectedNodeId: null,
@@ -93,7 +94,7 @@ export const useCareerStore = create<CareerStoreState>((set, get) => ({
 
   setRadarModalOpen: (open) => set({ isRadarModalOpen: open }),
 
-  setDiagnostic: (result) => set({ diagnostic: result }),
+  setSurveyNumericPayload: (payload) => set({ surveyNumericPayload: payload }),
 
   loadTree: (tree) => {
     const freshCopy: CareerTree = {
@@ -161,6 +162,10 @@ export const useCareerStore = create<CareerStoreState>((set, get) => ({
   },
 }));
 
-export function getEffectiveBaseStats(diagnostic: DiagnosticResult | null): Stats {
-  return diagnostic?.baseStats ?? DEFAULT_BASE_STATS ?? EMPTY_STATS;
+export function getEffectiveBaseStats(
+  payload: CareerSurveyNumericPayload | null
+): Stats {
+  return payload
+    ? deriveBaseStatsFromRiasec(payload)
+    : DEFAULT_BASE_STATS ?? EMPTY_STATS;
 }
