@@ -1,21 +1,21 @@
 import React from 'react';
 import { useCareerStore } from './store/useCareerStore';
-import { OnboardingRIASECScreen } from './components/OnboardingRIASECScreen';
+import { OnboardingScreen } from './components/OnboardingScreen';
 import { CareerSelectScreen } from './components/CareerSelectScreen';
 import { DashboardScreen } from './components/DashboardScreen';
+import { AuthWidget } from './components/AuthWidget';
 
 export const App: React.FC = () => {
   const currentScreen = useCareerStore((s) => s.currentScreen);
 
-  if (currentScreen === 'ONBOARDING') {
-    return <OnboardingRIASECScreen />;
-  }
-
-  if (currentScreen === 'CAREER_SELECT') {
-    return <CareerSelectScreen />;
-  }
-
-  return <DashboardScreen />;
+  return (
+    <>
+      {currentScreen === 'ONBOARDING' && <OnboardingScreen />}
+      {currentScreen === 'CAREER_SELECT' && <CareerSelectScreen />}
+      {currentScreen === 'DASHBOARD' && <DashboardScreen />}
+      <AuthWidget />
+    </>
+  );
 };
 
 export default App;

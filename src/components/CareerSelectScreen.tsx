@@ -11,15 +11,17 @@ import {
   Target,
 } from 'lucide-react';
 import { useCareerStore } from '../store/useCareerStore';
+import { CompassLogo } from './CompassLogo';
 import {
   CAREER_PRESET_CHIPS,
   MOCK_TREES,
   findMatchingMockTree,
 } from '../data/mockTrees';
 import { generateCareerTreeWithGemini } from '../services/llmTreeGenerator';
+import { calculateHollandJobMatch } from '../utils/careerSurveyPipeline';
 
 export const CareerSelectScreen: React.FC = () => {
-  const diagnostic = useCareerStore((s) => s.diagnostic);
+  const surveyNumericPayload = useCareerStore((s) => s.surveyNumericPayload);
   const loadTree = useCareerStore((s) => s.loadTree);
   const setScreen = useCareerStore((s) => s.setScreen);
   const geminiApiKey = useCareerStore((s) => s.geminiApiKey);
@@ -36,16 +38,21 @@ export const CareerSelectScreen: React.FC = () => {
   const [showApiKeyBox, setShowApiKeyBox] = useState(false);
   const [apiKeyDraft, setApiKeyDraft] = useState(geminiApiKey);
 
-  // Recommend 3 careers tailored to diagnostic interests
+  // 표준 Holland RIASEC 6개 수치 기반 직업 일치도 공식으로 추천 직무 3가지 산출
   const recommendedCards = useMemo(() => {
-    const interests = diagnostic?.interests ?? [];
-    const sorted = [...CAREER_PRESET_CHIPS].sort((a, b) => {
-      const aMatch = interests.includes(a.category) ? 1 : 0;
-      const bMatch = interests.includes(b.category) ? 1 : 0;
-      return bMatch - aMatch;
-    });
-    return sorted.slice(0, 3);
-  }, [diagnostic]);
+    const scored = CAREER_PRESET_CHIPS.map((chip) => ({
+      ...chip,
+      matchScore: surveyNumericPayload
+        ? calculateHollandJobMatch(surveyNumericPayload, chip.hollandCode)
+        : null,
+    }));
+
+    if (surveyNumericPayload) {
+      scored.sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0));
+    }
+
+    return scored.slice(0, 3);
+  }, [surveyNumericPayload]);
 
   const handleOpenPreset = (treeId: string) => {
     const tree = MOCK_TREES[treeId];
@@ -67,7 +74,7 @@ export const CareerSelectScreen: React.FC = () => {
       return;
     }
 
-    // 2. Otherwise use Gemini API Structured Output + Validator
+    // 2. Check Server DB shared tree cache (0 LLM tokens!)
     const resolvedMode: 'FIXED' | 'OPEN' =
       preferredMode === 'AUTO'
         ? trimmed.length <= 3 && !trimmed.includes('사') && !trimmed.includes('자')
@@ -77,11 +84,34 @@ export const CareerSelectScreen: React.FC = () => {
 
     setGeneratingTree(true, null);
     try {
+      const cacheRes = await fetch(
+        `/api/trees/search?q=${encodeURIComponent(trimmed)}&mode=${encodeURIComponent(preferredMode)}`
+      ).catch(() => null);
+      if (cacheRes && cacheRes.ok) {
+        const cached = await cacheRes.json();
+        if (cached?.found && cached?.tree) {
+          loadTree(cached.tree);
+          setGeneratingTree(false, null);
+          setScreen('DASHBOARD');
+          return;
+        }
+      }
+
+      // 3. Cache miss -> Generate via 3-Stage Gemini Grounding Harness & persist to Server DB
       const generated = await generateCareerTreeWithGemini(
         trimmed,
         resolvedMode,
-        geminiApiKey
+        geminiApiKey,
+        surveyNumericPayload
       );
+
+      // Save to shared server DB so future users load this career with 0 LLM tokens
+      await fetch('/api/trees', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: trimmed, tree: generated }),
+      }).catch(() => {});
+
       loadTree(generated);
       setGeneratingTree(false, null);
       setScreen('DASHBOARD');
@@ -97,29 +127,23 @@ export const CareerSelectScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-slate-950 text-slate-100 flex flex-col items-center justify-center px-4 py-10">
+    <div className="compass-bg min-h-screen w-full text-slate-100 flex flex-col items-center justify-center px-4 py-10">
       <div className="w-full max-w-3xl space-y-6">
-        {/* Top Row */}
+        {/* Top Row: 나침반 Brand + AI Engine Settings */}
         <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => setScreen('ONBOARDING')}
-            className="text-xs font-medium text-slate-400 hover:text-cyan-300 transition cursor-pointer"
-          >
-            ← 자가진단 다시 하기
-          </button>
+          <CompassLogo size="sm" showSubtitle />
 
           <button
             type="button"
             onClick={() => setShowApiKeyBox((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
               geminiApiKey
                 ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200'
+                : 'border-slate-800 bg-slate-900/80 text-slate-400 hover:text-slate-200'
             }`}
           >
             <KeyRound className="w-3.5 h-3.5" />
-            {geminiApiKey ? 'Gemini API 연동됨' : 'AI 동적 생성 설정 (선택)'}
+            {geminiApiKey ? 'AI 엔진 연결됨' : 'AI 엔진 설정'}
           </button>
         </div>
 
@@ -157,17 +181,20 @@ export const CareerSelectScreen: React.FC = () => {
         )}
 
         {/* Main Card */}
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-6 sm:p-8 shadow-2xl space-y-6">
+        <div className="glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
           <div className="text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-300 mb-3">
-              <Sparkles className="w-3.5 h-3.5" /> 전 직군 범용 테크트리
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/25 bg-cyan-500/10 px-3 py-1 text-[11px] font-semibold text-cyan-300 mb-3">
+              <Sparkles className="w-3 h-3" /> AI 시대 진로 내비게이션
             </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
-              어떤 진로의 스킬트리를 열어볼까요?
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+              어느 방향으로{' '}
+              <span className="bg-gradient-to-r from-cyan-400 to-amber-300 bg-clip-text text-transparent">
+                항해를 시작할까요?
+              </span>
             </h1>
             <p className="mt-2 text-sm text-slate-400">
-              구체적 직무(국어강사, 한식요리사, 웹개발자) 또는 모호한
-              키워드(개발자, 교육)를 입력해보세요.
+              목표 직무를 바로 입력하거나, 관심 분야 키워드로 열려 있는 커리어
+              항로를 탐색해보세요.
             </p>
           </div>
 
@@ -181,22 +208,22 @@ export const CareerSelectScreen: React.FC = () => {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="예: 국어강사, 웹 개발자, 개발자, 마케터, 바리스타..."
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 pl-10 pr-4 py-3.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 pl-10 pr-4 py-3.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
                 />
               </div>
               <button
                 type="submit"
                 disabled={isGeneratingTree || !query.trim()}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 px-6 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-cyan-500/20 hover:brightness-110 disabled:opacity-40 transition cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 px-6 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-cyan-500/20 hover:brightness-110 disabled:opacity-40 transition cursor-pointer"
               >
                 {isGeneratingTree ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    트리 생성 중...
+                    항로 탐색 중...
                   </>
                 ) : (
                   <>
-                    테크트리 열기
+                    항로 펼치기
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}
@@ -205,12 +232,12 @@ export const CareerSelectScreen: React.FC = () => {
 
             {/* Mode Selector */}
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-slate-400 font-medium">트리 모드:</span>
+              <span className="text-slate-400 font-medium">탐색 방식:</span>
               {(
                 [
-                  { id: 'AUTO', label: '자동 판별' },
-                  { id: 'FIXED', label: '목표 지정형 (FIXED)' },
-                  { id: 'OPEN', label: '진로 탐색형 (OPEN)' },
+                  { id: 'AUTO', label: '자동 맞춤' },
+                  { id: 'FIXED', label: '목표 항로' },
+                  { id: 'OPEN', label: '자유 탐색' },
                 ] as const
               ).map((m) => (
                 <button
@@ -240,7 +267,7 @@ export const CareerSelectScreen: React.FC = () => {
           {/* Universal Preset Chips */}
           <div>
             <div className="text-xs font-semibold text-slate-400 mb-2.5">
-              바로 체험해볼 수 있는 대표 직군 (즉시 로딩)
+              대표 커리어 항로
             </div>
             <div className="flex flex-wrap gap-2">
               {CAREER_PRESET_CHIPS.map((chip) => (
@@ -270,10 +297,10 @@ export const CareerSelectScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowRecommendations((v) => !v)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-400/40 bg-amber-500/10 px-4 py-3 text-sm font-bold text-amber-200 hover:bg-amber-500/20 transition cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm font-bold text-amber-200 hover:bg-amber-500/20 transition cursor-pointer"
             >
               <HelpCircle className="w-4 h-4" />
-              진로가 아직 없어요 — 자가진단 기반 추천 직무 3가지 보기
+              아직 방향을 정하지 못했나요? · 맞춤 항로 추천받기
             </button>
 
             {showRecommendations && (
@@ -289,9 +316,10 @@ export const CareerSelectScreen: React.FC = () => {
                       <div className="flex items-center justify-between mb-2">
                         <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
                           추천 #{idx + 1}
+                          {card.matchScore !== null ? ` · 일치도 ${card.matchScore}%` : ''}
                         </span>
                         <span className="text-[10px] font-semibold text-slate-400">
-                          {card.mode === 'OPEN' ? '탐색 모드' : '목표 지정'}
+                          {card.mode === 'OPEN' ? '자유 탐색' : '목표 항로'}
                         </span>
                       </div>
                       <h3 className="text-sm font-extrabold text-white group-hover:text-amber-200">
@@ -302,7 +330,7 @@ export const CareerSelectScreen: React.FC = () => {
                       </p>
                     </div>
                     <div className="mt-3 flex items-center gap-1 text-xs font-bold text-cyan-300">
-                      이 트리로 시작
+                      이 항로로 출발
                       <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                     </div>
                   </button>

@@ -14,16 +14,23 @@ import { LEAF_CATEGORY_LABELS } from '../types/career';
 import { SkillNodeData } from '../utils/layoutTree';
 
 export const SkillTreeNode: React.FC<NodeProps> = ({ data }) => {
-  const { treeNode, isSelected, onQuickToggleLeaf } =
-    data as unknown as SkillNodeData;
+  const {
+    treeNode,
+    isSelected,
+    isCompositeQuizReady,
+    hasOutgoingEdge,
+    onQuickToggleLeaf,
+  } = data as unknown as SkillNodeData;
 
   const isLeaf = treeNode.type === 'LEAF';
-  const isJob = treeNode.type === 'COMPOSITE' && treeNode.tier >= 2;
+  const isJob =
+    treeNode.type === 'COMPOSITE' && Boolean(treeNode.requiredMinStats);
+  const isMaster = isJob && !hasOutgoingEdge && treeNode.tier >= 4;
   const isChecked = isLeaf && Boolean(treeNode.checked);
   const isUnlocked = !isLeaf && Boolean(treeNode.unlocked);
   const requiresQuiz = isLeaf && !isChecked && Boolean(treeNode.quiz);
 
-  // State-specific styles per spec
+  // State-specific styles per spec (+ violet glow when a COMPOSITE node is ready for its mastery quiz)
   let containerClass =
     'bg-slate-800/95 text-slate-400 border-slate-700 hover:border-slate-500';
   if (isChecked) {
@@ -32,6 +39,9 @@ export const SkillTreeNode: React.FC<NodeProps> = ({ data }) => {
   } else if (isUnlocked) {
     containerClass =
       'border-amber-400 bg-amber-950/40 text-amber-100 shadow-[0_0_18px_rgba(251,191,36,0.5)]';
+  } else if (isCompositeQuizReady) {
+    containerClass =
+      'border-violet-400 bg-violet-950/60 text-violet-100 shadow-[0_0_16px_rgba(167,139,250,0.45)]';
   }
 
   const selectedRing = isSelected
@@ -41,17 +51,19 @@ export const SkillTreeNode: React.FC<NodeProps> = ({ data }) => {
   const tierBadge = isLeaf
     ? treeNode.category
       ? LEAF_CATEGORY_LABELS[treeNode.category]
-      : '기초 스킬'
-    : isJob
-      ? 'FINAL · 최종 직무'
-      : 'STEP 2 · 융합 역량';
+      : '기초 역량'
+    : isMaster
+      ? '마스터 타이틀'
+      : isJob
+        ? '목표 직무'
+        : '핵심 역량';
 
   return (
     <div
       className={`relative w-[244px] rounded-xl border-2 px-3.5 py-2.5 transition-all duration-200 select-none cursor-pointer ${containerClass} ${selectedRing}`}
     >
       {/* Top Handle (outgoing to higher tier) */}
-      {!isJob && (
+      {hasOutgoingEdge && (
         <Handle
           type="source"
           position={Position.Top}
@@ -116,7 +128,13 @@ export const SkillTreeNode: React.FC<NodeProps> = ({ data }) => {
           </button>
         ) : (
           <div
-            title={isUnlocked ? '해금 완료 (자동 점등)' : '잠김 (하위 조건 필요)'}
+            title={
+              isUnlocked
+                ? '해금 완료 (자동 점등)'
+                : isCompositeQuizReady
+                  ? '하위 조건 충족! 클릭하여 종합 승급 퀴즈 풀기'
+                  : '잠김 (하위 조건 필요)'
+            }
             className="flex items-center"
           >
             {isUnlocked ? (
@@ -125,6 +143,8 @@ export const SkillTreeNode: React.FC<NodeProps> = ({ data }) => {
               ) : (
                 <Sparkles className="w-4 h-4 text-amber-300" />
               )
+            ) : isCompositeQuizReady ? (
+              <HelpCircle className="w-5 h-5 text-violet-300 animate-pulse" />
             ) : (
               <Lock className="w-4 h-4 text-slate-500" />
             )}
@@ -148,13 +168,17 @@ export const SkillTreeNode: React.FC<NodeProps> = ({ data }) => {
       <p className="mt-1.5 text-[11px] opacity-80 truncate">
         {isLeaf
           ? isChecked
-            ? `검증 완료 · ${treeNode.officialSource ?? 'AI 가이드 보기'}`
+            ? `달성 완료 · ${treeNode.officialSource ?? '가이드 보기'}`
             : requiresQuiz
-              ? `퀴즈 통과 필요 · ${treeNode.officialSource ?? '검증 기준 확인'}`
-              : treeNode.officialSource ?? '체크하여 역량 획득'
+              ? `검증 대기 · ${treeNode.officialSource ?? '상세 보기'}`
+              : treeNode.officialSource ?? '선택하여 상세 보기'
           : isUnlocked
-            ? '해금됨! 상위 단계 도달'
-            : '자동 해금 (직접 체크 불가)'}
+            ? '항로 개방됨'
+            : isCompositeQuizReady
+              ? '승급 검증 가능'
+              : treeNode.quiz
+                ? '선행 역량 및 승급 검증 필요'
+                : '선행 역량 달성 시 개방'}
       </p>
     </div>
   );

@@ -39,7 +39,7 @@ Authorization: Bearer <JWT>
         { "label": "전혀 하고 싶지 않다", "score": 1 },
         { "label": "별로 하고 싶지 않다", "score": 2 },
         { "label": "보통이다", "score": 3 },
-        { "label": " 조금 하고 싶다", "score": 4 },
+        { "label": "조금 하고 싶다", "score": 4 },
         { "label": "매우 하고 싶다", "score": 5 }
       ]
     }

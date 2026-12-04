@@ -151,3 +151,30 @@ server/
 
 - `.env` 의 `JWT_SECRET` 을 긴 랜덤 문자열로 꼭 바꾸세요. `NODE_ENV=production` 인데 기본값이면 서버가 시작되지 않습니다.
 - 프론트 주소가 다르면 `CLIENT_ORIGIN` 에 넣으세요 (여러 개면 쉼표로 구분).
+
+### Railway (백엔드)
+
+SQLite 파일을 계속 보관해야 해서 Vercel이 아니라 볼륨을 붙일 수 있는 Railway에 올립니다.
+
+1. 레포 연결 → **Root Directory = `server`**, 브랜치 = `main`
+2. Start 명령은 `npm start` (= `node src/index.ts`, Node 22.18 이상의 기본 TS 실행 기능 사용, 빌드 단계 없음)
+3. **볼륨 추가**, 마운트 경로 `/data`
+4. 환경변수
+
+| 이름 | 값 |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `JWT_SECRET` | 긴 랜덤 문자열 |
+| `DB_PATH` | `/data/app.db` (볼륨 안에 둬야 재배포해도 데이터가 남음) |
+| `CLIENT_ORIGIN` | `https://<프론트>.vercel.app` |
+
+`PORT` 는 Railway가 자동으로 넣어 주니 설정하지 않습니다.
+
+### Vercel (프론트)
+
+- Root Directory는 레포 루트(`.`) 그대로 둡니다.
+- 루트의 `vercel.json` 에서 `YOUR-BACKEND.up.railway.app` 을 실제 Railway 주소로 바꾸세요. 배포된 프론트의 `/api/*` 요청을 Railway로 넘겨 주므로 프론트 코드의 `fetch('/api/...')` 는 그대로 쓰면 됩니다.
+
+### 문항 수정
+
+문항은 서버가 켜질 때 `src/riasec.ts` 기준으로 `code` 별로 갱신됩니다. 문구를 고치고 재배포하면 기존 응답·결과는 그대로 두고 문항만 바뀝니다.
